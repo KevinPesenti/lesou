@@ -4,11 +4,15 @@ import { urlFor } from '../../lib/sanity';
 type Node = { asset?: { _id: string; metadata?: { dimensions?: { width: number; height: number } } }; alt?: string; legende?: string };
 const { node } = Astro.props as PtProps<Node & { _type: 'image' }>;
 const dims = node.asset?.metadata?.dimensions;
-const largeur = 1200;
+// On n'agrandit jamais une image au-delà de sa taille d'origine
+const largeur = Math.min(1200, dims?.width ?? 1200);
 const hauteur = dims ? Math.round((largeur * dims.height) / dims.width) : undefined;
+// Images en hauteur (flyer, affiche) ou carrées (QR code) : affichées moins larges que le texte
+const enHauteur = dims ? dims.height > dims.width : false;
+const carree = dims ? dims.height === dims.width : false;
 ---
 {node.asset && (
-  <figure>
+  <figure class:list={[{ 'figure--hauteur': enHauteur, 'figure--carree': carree }]}>
     <img
       src={urlFor(node).width(largeur).url()}
       alt={node.alt ?? ''}
@@ -20,3 +24,8 @@ const hauteur = dims ? Math.round((largeur * dims.height) / dims.width) : undefi
     {node.legende && <figcaption>{node.legende}</figcaption>}
   </figure>
 )}
+
+<style>
+  .figure--carree { max-width: min(100%, 18rem); margin-inline: auto; text-align: center; }
+  .figure--hauteur { max-width: min(100%, 26rem); margin-inline: auto; text-align: center; }
+</style>
