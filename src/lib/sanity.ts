@@ -22,7 +22,8 @@ export interface SanityFile {
 }
 export interface Cotisation {
   montantUnEnfant?: number;
-  montantParEnfantSuivant?: number;
+  montantFamille?: number;
+  dateLimite?: string;
   accroche?: string;
   texte?: string;
   utilisations?: string[];

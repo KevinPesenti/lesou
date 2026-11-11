@@ -4,14 +4,19 @@ import { getParametres } from '../lib/sanity';
 const params = await getParametres();
 const c = params?.cotisation ?? {};
 const un = c.montantUnEnfant ?? 25;
-const suivant = c.montantParEnfantSuivant ?? 20;
+const famille = c.montantFamille ?? 40;
 const annee = params?.anneeScolaire;
 const bulletin = c.bulletin?.asset?.url ? `${c.bulletin.asset.url}?dl=${encodeURIComponent(c.bulletin.asset.originalFilename ?? 'bulletin-cotisation.pdf')}` : null;
 const utilisations = c.utilisations ?? [];
 const couleurs = ['jaune', 'vert', 'bleu', 'rouge', 'orange'];
 const euros = (n: number) => `${n} €`;
+// Date limite affichée jusqu'au jour J inclus (le site est reconstruit chaque nuit)
+const aujourdhui = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+const dateLimite = c.dateLimite && c.dateLimite >= aujourdhui
+  ? new Date(`${c.dateLimite}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  : null;
 ---
-<Base titre="Cotisation" description={`Cotiser au Sou des écoles de Boëge : ${euros(un)} pour un enfant, puis ${euros(suivant)} par enfant. En ligne sur HelloAsso ou par bulletin papier.`}>
+<Base titre="Cotisation" description={`Cotiser au Sou des écoles de Boëge : ${euros(un)} pour un enfant, ${euros(famille)} pour toute la famille à partir de deux enfants. En ligne sur HelloAsso ou par bulletin papier.`}>
   <section class="haut">
     <div class="container haut__contenu">
       <p class="haut__sur">Cotisation{annee && ` ${annee}`}</p>
@@ -33,13 +38,14 @@ const euros = (n: number) => `${n} €`;
       </div>
       <div class="ticket panneau ticket--famille">
         <span class="ticket__pour">Deux enfants et plus</span>
-        <span class="ticket__prix">{euros(suivant)} <small>par enfant</small></span>
-        <span class="ticket__detail">soit {euros(suivant * 2)} pour deux enfants, {euros(suivant * 3)} pour trois</span>
+        <span class="ticket__prix">{euros(famille)}</span>
+        <span class="ticket__detail">pour toute la famille, quel que soit le nombre d’enfants</span>
       </div>
     </section>
 
     <section class="agir panneau" aria-labelledby="agir-titre">
       <h2 id="agir-titre">Cotiser prend deux minutes</h2>
+      {dateLimite && <p class="agir__limite">À régler avant le <strong>{dateLimite}</strong></p>}
       <div class="agir__boutons">
         {params?.helloasso ? (
           <a class="bouton bouton--rouge" href={params.helloasso} rel="noopener">Je cotise en ligne</a>
@@ -50,7 +56,7 @@ const euros = (n: number) => `${n} €`;
       </div>
       <p class="agir__note">
         En ligne, le paiement passe par HelloAsso, la plateforme sécurisée des associations, sans frais pour le Sou.
-        Sur papier, remplissez le bulletin et déposez-le avec votre règlement en suivant les instructions indiquées.
+        Par chèque, à l’ordre du Sou de l’École Publique de Boëge : glissez-le avec le bulletin dans une enveloppe, dans la boîte aux lettres du Sou à gauche du portail de l’école.
       </p>
     </section>
 
@@ -104,6 +110,7 @@ const euros = (n: number) => `${n} €`;
 
   .agir { padding: 2rem; display: grid; gap: 1.2rem; justify-items: center; text-align: center; }
   .agir__boutons { display: flex; flex-wrap: wrap; gap: 0.8rem; justify-content: center; }
+  .agir__limite { font-size: 1.1rem; }
   .agir__note { color: var(--encre-2); max-width: 56ch; font-size: 0.98rem; }
 
   .deux { display: grid; gap: 2.5rem; }

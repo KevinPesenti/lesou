@@ -63,8 +63,23 @@ export const parametres = defineType({
       type: 'object',
       options: { collapsible: true, collapsed: false },
       fields: [
-        defineField({ name: 'montantUnEnfant', title: 'Montant pour un enfant (€)', type: 'number' }),
-        defineField({ name: 'montantParEnfantSuivant', title: 'Montant par enfant à partir du deuxième (€)', type: 'number' }),
+        defineField({ name: 'montantUnEnfant', title: 'Montant pour un enfant (€)', type: 'number', initialValue: 25 }),
+        defineField({
+          name: 'montantFamille',
+          title: 'Forfait famille à partir de deux enfants (€)',
+          description: 'Montant unique pour toute la famille, quel que soit le nombre d’enfants (2, 3, 4…).',
+          type: 'number',
+          initialValue: 40,
+        }),
+        // Ancien champ (tarif par enfant), remplacé par le forfait famille : masqué, conservé pour ne pas afficher d'avertissement.
+        defineField({ name: 'montantParEnfantSuivant', type: 'number', hidden: true }),
+        defineField({
+          name: 'dateLimite',
+          title: 'Date limite pour cotiser',
+          description: 'Affichée sur la page Cotisation jusqu’à ce jour inclus. Laisser vide s’il n’y a pas de date limite.',
+          type: 'date',
+          options: { dateFormat: 'DD/MM/YYYY' },
+        }),
         defineField({
           name: 'accroche',
           title: 'Phrase d’accroche',
