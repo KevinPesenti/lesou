@@ -83,6 +83,29 @@ export interface Evenement {
   lien?: string;
   article?: { titre: string; slug: string };
 }
+export interface VideGrenier {
+  publie?: boolean;
+  dansMenu?: boolean;
+  evenement?: Evenement | null;
+  adresse?: string;
+  accroche?: string;
+  texte?: string;
+  visiteurs?: string[];
+  annonceExterne?: string;
+  exposantsMax?: number;
+  tarifExterieur?: number;
+  tarifInterieur?: number;
+  noteInterieur?: string;
+  dateLimite?: string;
+  helloasso?: string;
+  bulletin?: SanityFile;
+  ordreCheque?: string;
+  adresseEnvoi?: string;
+  deroule?: { _key: string; heure?: string; titre?: string; texte?: string }[];
+  aPrevoir?: string[];
+  reglement?: string[];
+  questions?: { _key: string; question: string; reponse: string }[];
+}
 export interface Membre { nom: string; role: string; photo?: SanityImage }
 export interface Partenaire { nom: string; logo?: SanityImage; url?: string; description?: string }
 
@@ -102,6 +125,11 @@ const EVENEMENT = `_id, titre, debut, fin, lieu, previsionnel, description, lien
 export const getParametres = () =>
   client.fetch<Parametres | null>(
     `*[_type == "parametres"][0]{ ..., cotisation{ ..., bulletin ${FILE} }, rendezVous->{ ${EVENEMENT} } }`,
+  );
+
+export const getVideGrenier = () =>
+  client.fetch<VideGrenier | null>(
+    `*[_id == "videGrenier" && publie != false][0]{ ..., bulletin ${FILE}, evenement->{ ${EVENEMENT} } }`,
   );
 
 export const getContacts = () =>

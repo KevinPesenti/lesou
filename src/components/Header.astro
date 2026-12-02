@@ -1,12 +1,13 @@
 ---
 import type { MenuPage } from '../lib/sanity';
-interface Props { nom: string; menu: MenuPage[] }
-const { nom, menu } = Astro.props;
+interface Props { nom: string; menu: MenuPage[]; videGrenier?: boolean }
+const { nom, menu, videGrenier = false } = Astro.props;
 const path = Astro.url.pathname;
 const liens = [
   { href: '/actualites', label: 'Actualités' },
   { href: '/agenda', label: 'Agenda' },
   { href: '/cotisation', label: 'Cotisation' },
+  ...(videGrenier ? [{ href: '/vide-grenier', label: 'Vide-grenier' }] : []),
   { href: '/bureau', label: 'Le bureau' },
   { href: '/memento', label: 'Memento' },
   ...menu.map((p) => ({ href: `/${p.slug}`, label: p.titre })),

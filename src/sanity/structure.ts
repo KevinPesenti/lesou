@@ -10,6 +10,10 @@ export const structure: StructureResolver = (S) =>
       S.documentTypeListItem('membreBureau').title('Le bureau'),
       S.documentTypeListItem('partenaire').title('Partenaires'),
       S.documentTypeListItem('contactUtile').title('Memento (contacts utiles)'),
+      S.listItem()
+        .title('Vide-grenier')
+        .id('videGrenier')
+        .child(S.document().schemaType('videGrenier').documentId('videGrenier')),
       S.divider(),
       S.listItem()
         .title('Paramètres du site')

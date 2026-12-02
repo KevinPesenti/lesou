@@ -5,7 +5,7 @@ import { schemaTypes } from './src/sanity/schemaTypes';
 import { structure } from './src/sanity/structure';
 import { Logo } from './src/sanity/Logo';
 
-const SINGLETONS = new Set(['parametres']);
+const SINGLETONS = new Set(['parametres', 'videGrenier']);
 
 export default defineConfig({
   name: 'lesou',

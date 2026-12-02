@@ -3,15 +3,21 @@ import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import Bandeau from '../components/Bandeau.astro';
-import { getParametres, getMenuPages } from '../lib/sanity';
+import { getParametres, getMenuPages, client } from '../lib/sanity';
 
 interface Props {
   titre?: string;
   description?: string;
   image?: string;
+  /** Page « discrète » : demande aux moteurs de recherche de ne pas l'indexer. */
+  noindex?: boolean;
 }
-const { titre, description, image } = Astro.props;
-const [params, menu] = await Promise.all([getParametres(), getMenuPages()]);
+const { titre, description, image, noindex = false } = Astro.props;
+const [params, menu, videGrenier] = await Promise.all([
+  getParametres(),
+  getMenuPages(),
+  client.fetch<boolean>(`defined(*[_id == "videGrenier" && publie != false && dansMenu == true][0]._id)`),
+]);
 const nom = params?.nom ?? 'Le Sou des écoles de Boëge';
 const titreComplet = titre ? `${titre} – ${nom}` : nom;
 const desc = description ?? params?.description ?? 'Association de parents d’élèves de l’école publique de Boëge.';
@@ -25,6 +31,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <title>{titreComplet}</title>
     <meta name="description" content={desc} />
     <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="icon" href="/logo.png" type="image/png" />
     <link rel="apple-touch-icon" href="/logo.png" />
     <link rel="alternate" type="application/rss+xml" title={`Actualités – ${nom}`} href="/rss.xml" />
@@ -37,7 +44,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
   </head>
   <body>
     <a class="sr-only" href="#contenu">Aller au contenu</a>
-    <Header nom={nom} menu={menu} />
+    <Header nom={nom} menu={menu} videGrenier={videGrenier} />
     <Bandeau annonce={params?.annonce} />
     <main id="contenu">
       <slot />

@@ -1,0 +1,352 @@
+---
+import Base from '../layouts/Base.astro';
+import Faq from '../components/pt/Faq.astro';
+import { getVideGrenier, heure } from '../lib/sanity';
+
+const vg = await getVideGrenier();
+if (!vg) return Astro.redirect('/agenda');
+
+const ev = vg.evenement;
+const TZ = 'Europe/Paris';
+const jour = ev
+  ? new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: TZ }).format(new Date(ev.debut))
+      .replace(/^(\p{L})/u, (c) => c.toUpperCase())
+      .replace(/ 1 /, ' 1er ')
+  : null;
+const horaires = ev && heure(ev.debut) !== '0h' ? `${heure(ev.debut)}${ev.fin ? ` – ${heure(ev.fin)}` : ''}` : null;
+const lieu = [ev?.lieu, vg.adresse].filter(Boolean).join(', ');
+
+const euros = (n: number) => `${n.toLocaleString('fr-FR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2 })} €`;
+const ext = vg.tarifExterieur ?? 5;
+const int = vg.tarifInterieur ?? 7;
+
+// Date limite : affichée jusqu'au jour J inclus (le site est reconstruit chaque nuit)
+const aujourdhui = new Date().toLocaleDateString('sv-SE', { timeZone: TZ });
+const limite = vg.dateLimite
+  ? new Date(`${vg.dateLimite}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  : null;
+const limitePassee = !!vg.dateLimite && vg.dateLimite < aujourdhui;
+const evenementPasse = ev ? (ev.fin ?? ev.debut) < new Date().toISOString() : false;
+const inscriptionsCloses = limitePassee || evenementPasse;
+
+const bulletin = vg.bulletin?.asset?.url
+  ? `${vg.bulletin.asset.url}?dl=${encodeURIComponent(vg.bulletin.asset.originalFilename ?? 'bulletin-vide-grenier.pdf')}`
+  : null;
+// Formulaire HelloAsso intégré : l'adresse du widget est celle de l'événement suivie de /widget
+const widget = vg.helloasso && /^https:\/\/www\.helloasso\.com\/associations\/[^/]+\/evenements\/[^/?#]+\/?$/.test(vg.helloasso)
+  ? `${vg.helloasso.replace(/\/$/, '')}/widget`
+  : null;
+const couleurs = ['rouge', 'orange', 'jaune', 'vert', 'bleu'];
+const description = [
+  `Vide-grenier du Sou des écoles de Boëge${jour ? `, ${jour.toLowerCase()}` : ''}${horaires ? `, ${horaires}` : ''}.`,
+  `Emplacements à ${euros(ext)} le mètre en extérieur, ${euros(int)} en intérieur. Inscription en ligne ou par courrier.`,
+].join(' ');
+---
+<Base titre="Vide-grenier" description={description} noindex={!vg.dansMenu}>
+  <section class="haut">
+    <div class="container haut__contenu">
+      <p class="haut__sur">Le Sou organise son</p>
+      <h1 class="haut__titre">Vide-grenier</h1>
+      {jour && <p class="haut__date">{jour}</p>}
+      <ul class="haut__infos">
+        {horaires && <li>{horaires}</li>}
+        {lieu && <li>{lieu}</li>}
+      </ul>
+      {vg.accroche && <p class="haut__texte">{vg.accroche}</p>}
+      <div class="haut__boutons">
+        {!inscriptionsCloses && <a class="bouton bouton--jaune" href="#inscription">Réserver un emplacement</a>}
+        {ev && !evenementPasse && <a class="bouton bouton--craie" href={`/agenda/${ev._id}.ics`} download>Ajouter à mon calendrier</a>}
+      </div>
+    </div>
+  </section>
+
+  <div class="container corps">
+    <div class="deux">
+      <section class="public panneau" style="--teinte: var(--vert)" aria-labelledby="chiner-titre">
+        <h2 id="chiner-titre">Vous venez chiner</h2>
+        {vg.texte && <p>{vg.texte}</p>}
+        {vg.visiteurs && vg.visiteurs.length > 0 && (
+          <ul class="puces">
+            {vg.visiteurs.map((v, i) => <li style={`--teinte: var(--${couleurs[i % couleurs.length]})`}>{v}</li>)}
+          </ul>
+        )}
+      </section>
+      <section class="public panneau" style="--teinte: var(--bleu)" aria-labelledby="vendre-titre">
+        <h2 id="vendre-titre">Vous voulez vendre</h2>
+        <p>
+          Le vide-grenier est ouvert aux particuliers{vg.exposantsMax ? <>, dans la limite de <strong>{vg.exposantsMax} exposants</strong></> : null}.
+          Vous réservez des mètres d’étalage, on vous attribue votre place le matin même.
+        </p>
+        <p>Les places partent dans l’ordre des inscriptions, surtout à l’intérieur : ne tardez pas.</p>
+        {!inscriptionsCloses && <p><a class="fleche" href="#inscription">Comment s’inscrire</a></p>}
+      </section>
+    </div>
+
+    <section class="tarifs" aria-labelledby="tarifs-titre">
+      <h2 id="tarifs-titre" class="section-titre">Le prix des emplacements</h2>
+      <div class="tarifs__grille">
+        <div class="ticket panneau">
+          <span class="ticket__pour">En extérieur</span>
+          <span class="ticket__prix">{euros(ext)}</span>
+          <span class="ticket__detail">le mètre linéaire d’étalage, sur le parking et dans la cour</span>
+        </div>
+        <div class="ticket panneau ticket--int">
+          <span class="ticket__pour">En intérieur</span>
+          <span class="ticket__prix">{euros(int)}</span>
+          <span class="ticket__detail">le mètre linéaire, places en nombre limité</span>
+        </div>
+      </div>
+      {vg.noteInterieur && <p class="tarifs__note">{vg.noteInterieur}</p>}
+    </section>
+
+    <section class="inscription panneau" id="inscription" aria-labelledby="inscription-titre">
+      <h2 id="inscription-titre">S’inscrire comme exposant</h2>
+
+      {inscriptionsCloses ? (
+        <p class="inscription__close">Les inscriptions sont closes. Merci à tous les exposants, et à l’année prochaine !</p>
+      ) : (
+        <>
+          <p class="limite">
+            Date limite d’inscription :
+            {limite ? <strong>{limite}</strong> : <span class="limite__suspense">bientôt dévoilée…</span>}
+          </p>
+
+          <div class="voies">
+            <div class="voie">
+              <h3><span class="voie__num">1</span> En ligne</h3>
+              <p>Le plus simple : vous choisissez vos mètres, vous répondez à quelques questions et vous payez par carte. C’est réglé en cinq minutes.</p>
+              {vg.helloasso ? (
+                <a class="bouton bouton--rouge" href={widget ? '#reserver' : vg.helloasso} rel="noopener">Je réserve en ligne</a>
+              ) : (
+                <p class="bientot">L’inscription en ligne ouvre très bientôt.</p>
+              )}
+              <p class="voie__note">Le paiement passe par HelloAsso, la plateforme sécurisée des associations, sans frais pour le Sou.</p>
+            </div>
+
+            <div class="voie">
+              <h3><span class="voie__num">2</span> Par courrier</h3>
+              <p>Envoyez-nous :</p>
+              <ul class="coches">
+                <li>le bulletin d’inscription rempli</li>
+                <li>un chèque à l’ordre du <strong>{vg.ordreCheque ?? 'Sou des écoles de Boëge'}</strong></li>
+              </ul>
+              {vg.adresseEnvoi && <address class="adresse">{vg.adresseEnvoi}</address>}
+              {bulletin ? (
+                <a class="bouton bouton--clair" href={bulletin} download>Télécharger le bulletin</a>
+              ) : (
+                <p class="bientot">Le bulletin à télécharger arrive bientôt.</p>
+              )}
+            </div>
+          </div>
+
+          <p class="inscription__note">Les espèces ne sont pas acceptées : le règlement se fait par carte en ligne ou par chèque.</p>
+        </>
+      )}
+    </section>
+
+    {widget && !inscriptionsCloses && (
+      <section class="reserver" id="reserver" aria-labelledby="reserver-titre">
+        <h2 id="reserver-titre" class="section-titre">Réserver en ligne</h2>
+        <div class="reserver__cadre panneau">
+          <iframe
+            id="haWidget"
+            title="Formulaire de réservation HelloAsso"
+            src={widget}
+            allow="payment 'self' https://paymenthub.helloassopay.com https://helloasso.com"
+            loading="lazy"
+          ></iframe>
+        </div>
+        <p class="reserver__note">
+          Le formulaire ne s’affiche pas ? <a href={vg.helloasso} rel="noopener">Réservez directement sur HelloAsso</a>.
+        </p>
+      </section>
+    )}
+
+    {vg.deroule && vg.deroule.length > 0 && (
+      <section class="deroule" aria-labelledby="deroule-titre">
+        <h2 id="deroule-titre" class="section-titre">Le jour J</h2>
+        <ol class="frise">
+          {vg.deroule.map((e, i) => (
+            <li style={`--teinte: var(--${couleurs[i % couleurs.length]})`}>
+              {e.heure && <span class="frise__heure">{e.heure}</span>}
+              <div>
+                {e.titre && <h3 class="frise__titre">{e.titre}</h3>}
+                {e.texte && <p>{e.texte}</p>}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+    )}
+
+    <div class="deux">
+      {vg.aPrevoir && vg.aPrevoir.length > 0 && (
+        <section aria-labelledby="prevoir-titre">
+          <h2 id="prevoir-titre" class="section-titre">À prévoir pour les exposants</h2>
+          <ul class="coches coches--grand">
+            {vg.aPrevoir.map((a) => <li>{a}</li>)}
+          </ul>
+        </section>
+      )}
+      {vg.reglement && vg.reglement.length > 0 && (
+        <section aria-labelledby="reglement-titre">
+          <h2 id="reglement-titre" class="section-titre">Le règlement</h2>
+          <details class="reglement panneau">
+            <summary>Lire les {vg.reglement.length} articles du règlement</summary>
+            <ol>
+              {vg.reglement.map((r) => <li>{r}</li>)}
+            </ol>
+          </details>
+        </section>
+      )}
+    </div>
+
+    {vg.questions && vg.questions.length > 0 && (
+      <Faq node={{ _type: 'faq', titre: 'Vos questions', questions: vg.questions } as any} index={0} isInline={false} />
+    )}
+
+    {vg.annonceExterne && (
+      <p class="externe">
+        Le vide-grenier est aussi annoncé sur <a href={vg.annonceExterne} rel="noopener">vide-greniers.org</a>.
+        Une question ? <a href="/contact">Écrivez-nous</a>.
+      </p>
+    )}
+  </div>
+</Base>
+
+<script>
+  // Le widget HelloAsso envoie sa hauteur : on ajuste l'iframe pour éviter une barre de défilement interne.
+  window.addEventListener('message', (e) => {
+    const cadre = document.getElementById('haWidget') as HTMLIFrameElement | null;
+    if (!cadre || e.source !== cadre.contentWindow || !e.data?.height) return;
+    cadre.style.height = `${Number(e.data.height)}px`;
+  });
+</script>
+
+<style>
+  .haut {
+    background: var(--ardoise); color: var(--craie);
+    box-shadow: inset 0 0 120px rgba(0, 0, 0, 0.22);
+  }
+  .haut__contenu {
+    padding: clamp(2.5rem, 6vw, 4.5rem) var(--gouttiere) clamp(3.5rem, 7vw, 5.5rem);
+    max-width: 46rem; margin-inline: auto; text-align: center;
+    display: grid; gap: 0.8rem; justify-items: center;
+  }
+  .haut__sur { font-family: var(--craie-police); font-weight: 600; font-size: 1.6rem; color: var(--craie-sombre); }
+  .haut__titre { font-size: clamp(2.4rem, 1.6rem + 3.6vw, 4.2rem); color: var(--craie); line-height: 1; }
+  .haut__date {
+    font-family: var(--craie-police); font-weight: 600; font-size: clamp(1.7rem, 1.3rem + 1.8vw, 2.4rem);
+    color: var(--jaune); transform: rotate(-2deg);
+  }
+  .haut__infos {
+    list-style: none; margin: 0; padding: 0;
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem 1.4rem;
+    color: var(--craie); font-size: 1.08rem;
+  }
+  .haut__texte { color: var(--craie-sombre); max-width: 46ch; font-size: 1.1rem; }
+  .haut__boutons { display: flex; flex-wrap: wrap; gap: 0.8rem; justify-content: center; margin-top: 0.6rem; }
+  .bouton--jaune { background: var(--jaune); border-color: var(--jaune); color: var(--ardoise-sombre); }
+  .bouton--jaune:hover { background: #e9b93a; border-color: #e9b93a; }
+
+  .corps { display: grid; gap: 3rem; margin-top: -2rem; padding-bottom: 1rem; }
+  .section-titre { margin-bottom: 1rem; }
+
+  .deux { display: grid; gap: 2rem; }
+  @media (min-width: 52em) { .deux { grid-template-columns: 1fr 1fr; gap: 2.5rem; } }
+
+  .public { padding: 1.6rem 1.6rem 1.4rem; display: grid; gap: 0.8rem; align-content: start; border-top: 6px solid var(--teinte); }
+  .puces { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+  .puces li { position: relative; padding-left: 1.9rem; }
+  .puces li::before {
+    content: ''; position: absolute; left: 0; top: 0.22em;
+    width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--teinte);
+  }
+  .fleche { font-family: var(--titre-police); font-variation-settings: 'wght' 560; }
+  .fleche::after { content: ' →'; }
+
+  .tarifs__grille { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+  .ticket {
+    display: grid; gap: 0.2rem; justify-items: center; text-align: center;
+    padding: 1.6rem 1.5rem 1.5rem; border-top: 6px solid var(--orange);
+  }
+  .ticket--int { border-top-color: var(--rouge); }
+  .ticket__pour { font-family: var(--titre-police); font-variation-settings: 'wght' 500; font-size: 1.15rem; color: var(--encre-2); }
+  .ticket__prix { font-family: var(--titre-police); font-variation-settings: 'wght' 600; font-size: 3.2rem; line-height: 1.05; color: var(--ardoise); }
+  .ticket__detail { color: var(--encre-2); font-size: 0.95rem; max-width: 26ch; }
+  .tarifs__note { margin-top: 1rem; color: var(--encre-2); max-width: var(--mesure); }
+
+  .inscription { padding: clamp(1.5rem, 4vw, 2.4rem); display: grid; gap: 1.4rem; scroll-margin-top: 1rem; border-top: 6px solid var(--jaune); }
+  .limite { font-size: 1.15rem; }
+  .limite strong { font-family: var(--titre-police); font-variation-settings: 'wght' 600; }
+  .limite__suspense {
+    display: inline-block; margin-left: 0.3rem;
+    font-family: var(--craie-police); font-weight: 600; font-size: 1.6rem; line-height: 1;
+    color: var(--rouge); transform: rotate(-3deg);
+  }
+  .voies { display: grid; gap: 1.5rem; }
+  @media (min-width: 52em) { .voies { grid-template-columns: 1fr 1fr; gap: 2.5rem; } }
+  .voie { display: grid; gap: 0.75rem; align-content: start; justify-items: start; }
+  .voie h3 { display: flex; align-items: center; gap: 0.6rem; font-size: 1.35rem; }
+  .voie__num {
+    display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%;
+    background: var(--ardoise); color: var(--craie); font-size: 1.05rem;
+  }
+  .voie__note, .inscription__note { color: var(--encre-2); font-size: 0.96rem; }
+  .bientot { font-family: var(--craie-police); font-weight: 600; font-size: 1.45rem; line-height: 1.15; color: var(--ardoise); }
+  .adresse { font-style: normal; white-space: pre-line; padding-left: 0.9rem; border-left: 3px solid var(--ligne); }
+  .inscription__close { font-size: 1.1rem; }
+
+  .reserver { scroll-margin-top: 1rem; }
+  .reserver__cadre { overflow: hidden; padding: 0.5rem; }
+  .reserver__cadre iframe { display: block; width: 100%; height: 750px; border: 0; }
+  .reserver__note { margin-top: 0.8rem; color: var(--encre-2); font-size: 0.96rem; text-align: center; }
+
+  .coches { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+  .coches li { position: relative; padding-left: 1.8rem; }
+  .coches li::before {
+    content: ''; position: absolute; left: 0.15rem; top: 0.3em;
+    width: 0.55rem; height: 0.95rem; border: solid var(--vert); border-width: 0 3px 3px 0;
+    transform: rotate(40deg);
+  }
+  .coches--grand { gap: 0.65rem; font-size: 1.05rem; }
+
+  .frise { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+  .frise li {
+    position: relative; display: grid; grid-template-columns: 7.5rem 1fr; gap: 1.2rem;
+    padding: 0 0 1.4rem;
+  }
+  .frise li::before {
+    content: ''; position: absolute; left: 8.1rem; top: 0.35rem; bottom: -0.35rem; width: 3px; background: var(--ligne);
+  }
+  .frise li:last-child::before { display: none; }
+  .frise li > div { position: relative; padding-left: 1.2rem; }
+  .frise li > div::before {
+    content: ''; position: absolute; left: -0.55rem; top: 0.3rem;
+    width: 1rem; height: 1rem; border-radius: 50%; background: var(--teinte); box-shadow: 0 0 0 4px var(--papier);
+  }
+  .frise__heure {
+    font-family: var(--titre-police); font-variation-settings: 'wght' 600; font-size: 1.1rem;
+    color: var(--ardoise); text-align: right;
+  }
+  .frise__titre { font-size: 1.15rem; margin-bottom: 0.15rem; }
+  .frise p { color: var(--encre-2); max-width: var(--mesure); }
+  @media (max-width: 34em) {
+    .frise li { grid-template-columns: 1fr; gap: 0.2rem; padding-left: 1.6rem; }
+    .frise li::before { left: 0.45rem; }
+    .frise__heure { text-align: left; }
+    .frise li > div { padding-left: 0; position: static; }
+    .frise li > div::before { left: 0; top: 0.3rem; }
+  }
+
+  .reglement { padding: 0; overflow: hidden; }
+  .reglement summary {
+    cursor: pointer; padding: 1rem 1.2rem;
+    font-family: var(--titre-police); font-variation-settings: 'wght' 560; font-size: 1.05rem;
+  }
+  .reglement summary:focus-visible { outline: 3px solid var(--jaune); outline-offset: -3px; }
+  .reglement ol { margin: 0; padding: 0 1.4rem 1.2rem 2.8rem; display: grid; gap: 0.6rem; color: var(--encre-2); }
+  .reglement li::marker { font-family: var(--titre-police); color: var(--ardoise); }
+
+  .externe { color: var(--encre-2); text-align: center; }
+</style>
