@@ -9,8 +9,9 @@ Il remplace les anciens sites WordPress.com et Weebly.
 |---|---|---|
 | Pages du site | [Astro](https://astro.build) (site statique, dossier `src/`) | gratuit |
 | Back-office des éditrices | [Sanity](https://www.sanity.io) (projet `4lcj5kde`), embarqué sur `/admin` | gratuit jusqu’à 20 utilisateurs |
-| Hébergement | Cloudflare Pages | gratuit |
-| Nom de domaine | `lesoudeboege.fr` | ≈ 10 €/an |
+| Hébergement | Cloudflare Workers (fichiers statiques), déployé par GitHub Actions | gratuit |
+| Code source | GitHub, dépôt `KevinPesenti/lesou` | gratuit |
+| Nom de domaine | `lesoudeboege.fr`, réservé chez OVH, DNS délégués à Cloudflare | ≈ 10 €/an |
 
 Le contenu (articles, pages, agenda, bureau, partenaires, paramètres) vit dans Sanity.
 Le code (design, structure des pages) vit dans ce dépôt. Les deux sont indépendants :
@@ -74,20 +75,44 @@ npm run build               # génère dist/
 - `scripts/import-wordpress.mjs` : import depuis l’ancien WordPress (idempotent,
   `--dry-run` pour simuler).
 
-### Déploiement sur Cloudflare Pages
+### Comment le site est mis en ligne
 
-1. Pousser ce dépôt sur GitHub (compte de l’association).
-2. Cloudflare Pages → « Create a project » → connecter le dépôt.
-   Build command `npm run build`, output directory `dist`, Node 22.
-3. Ajouter le domaine `lesoudeboege.fr` dans l’onglet Custom domains.
-4. Dans Cloudflare Pages → Settings → Builds → « Deploy hooks », créer un hook,
-   puis dans Sanity (https://www.sanity.io/manage/project/4lcj5kde/api#webhooks)
-   créer un webhook qui appelle cette URL à chaque publication.
-   C’est ce qui fait que « Publier » dans le Studio reconstruit le site.
-5. Dans Sanity → API → CORS origins, ajouter `https://lesoudeboege.fr`
-   (avec « allow credentials ») pour que `/admin` fonctionne en production.
+Le site est servi par un **Cloudflare Worker** nommé `lesou` (fichiers statiques du
+dossier `dist`, configuration dans `wrangler.jsonc`). Il est reconstruit et redéployé
+par la GitHub Action `.github/workflows/deploy.yml` dans trois cas :
+
+- à chaque push sur `main` ;
+- quand quelqu’un publie dans le Studio Sanity : un webhook Sanity
+  (https://www.sanity.io/manage/project/4lcj5kde/api#webhooks) appelle
+  `https://api.github.com/repos/KevinPesenti/lesou/dispatches` avec un jeton GitHub
+  et le corps `{"event_type": "sanity-publish"}` ;
+- chaque nuit à 2 h UTC, pour que l’agenda fasse basculer tout seul les
+  événements passés (le site est statique, les dates sont calculées au build).
+
+Un déploiement prend environ 1 min 30. Le journal est dans l’onglet Actions du dépôt.
+Pour relancer à la main : onglet Actions → « Déployer le site » → « Run workflow ».
+
+Secrets utilisés par l’Action (Settings → Secrets and variables → Actions) :
+`CLOUDFLARE_API_TOKEN` (jeton « Edit Cloudflare Workers ») et `CLOUDFLARE_ACCOUNT_ID`.
+Le jeton GitHub du webhook Sanity est un *fine-grained token* limité au dépôt,
+permission « Contents : read and write » ; il doit être renouvelé à son expiration.
+
+Réglages faits dans Cloudflare, à refaire si le site change d’hébergeur :
+
+- domaine `lesoudeboege.fr` ajouté comme site Cloudflare (plan Free), serveurs de
+  noms `rayden.ns.cloudflare.com` et `rosa.ns.cloudflare.com` renseignés chez OVH,
+  DNSSEC désactivé chez OVH ;
+- Worker → Settings → Domains & Routes : `lesoudeboege.fr` et `www.lesoudeboege.fr` ;
+- SSL/TLS → Edge Certificates : « Always Use HTTPS » ;
+- Rules → Redirect Rules : modèle « Redirect from WWW to Root » ;
+- Sanity → API → CORS origins : `https://lesoudeboege.fr` avec « allow credentials »
+  (indispensable pour que `/admin` fonctionne).
+
+Le build automatique intégré à Cloudflare (« Workers Builds ») n’est pas utilisé :
+c’est l’Action GitHub qui déploie.
 
 ### Passation
 
-Changer l’email du propriétaire sur Sanity (Members), Cloudflare et le registrar
-du domaine. Rien d’autre n’est lié à une personne.
+Changer l’email du propriétaire sur Sanity (Members), Cloudflare, GitHub (ou
+transférer le dépôt) et OVH pour le domaine. Si le dépôt change de compte GitHub,
+recréer le jeton du webhook Sanity et les deux secrets de l’Action.
