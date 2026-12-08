@@ -7,7 +7,8 @@ import sitemap from '@astrojs/sitemap';
 const SITE = process.env.PUBLIC_SITE_URL || 'https://lesoudeboege.fr';
 
 // Pages « discrètes » à garder hors du plan du site : le vide-grenier tant que
-// la case « Rendre la page visible de tous » n'est pas cochée dans le Studio.
+// la case « Rendre la page visible de tous » n'est pas cochée dans le Studio,
+// et les articles marqués « Article discret ».
 const pagesDiscretes = ['/admin'];
 try {
   const requete = encodeURIComponent('*[_id == "videGrenier"][0].dansMenu');
@@ -16,6 +17,14 @@ try {
   if (result !== true) pagesDiscretes.push('/vide-grenier');
 } catch {
   pagesDiscretes.push('/vide-grenier');
+}
+try {
+  const requete = encodeURIComponent('*[_type == "article" && discret == true].slug.current');
+  const reponse = await fetch(`https://4lcj5kde.api.sanity.io/v2026-10-01/data/query/production?query=${requete}`);
+  const { result } = await reponse.json();
+  for (const slug of result ?? []) pagesDiscretes.push(`/actualites/${slug}`);
+} catch {
+  // En cas d'échec, les articles discrets restent protégés par leur balise noindex.
 }
 
 export default defineConfig({

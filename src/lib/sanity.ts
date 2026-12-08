@@ -63,6 +63,7 @@ export interface ArticleCard {
   image?: SanityImage;
 }
 export interface Article extends ArticleCard {
+  discret?: boolean;
   corps?: unknown[];
   piecesJointes?: SanityFile[];
 }
@@ -116,7 +117,8 @@ const CORPS = `corps[]{
   ...,
   _type == "image" => ${IMAGE},
   _type == "fichier" => ${FILE},
-  _type == "galerie" => { ..., images[] ${IMAGE} }
+  _type == "galerie" => { ..., images[] ${IMAGE} },
+  _type == "encadre" => { ..., image ${IMAGE} }
 }`;
 
 const EVENEMENT = `_id, titre, debut, fin, lieu, previsionnel, description, lien, article->{ titre, "slug": slug.current }`;
@@ -138,9 +140,10 @@ export const getContacts = () =>
 export const getMenuPages = () =>
   client.fetch<MenuPage[]>(`*[_type == "page" && dansMenu == true && defined(slug.current)] | order(ordre asc, titre asc){ titre, "slug": slug.current }`);
 
-export const getArticles = (limit?: number) =>
+/** Articles annoncés (liste, accueil, RSS). `avecDiscrets` : y ajouter les articles discrets, pour générer leurs pages. */
+export const getArticles = (limit?: number, avecDiscrets = false) =>
   client.fetch<ArticleCard[]>(
-    `*[_type == "article" && defined(slug.current)] | order(date desc) ${limit ? `[0...${limit}]` : ''}{
+    `*[_type == "article" && defined(slug.current)${avecDiscrets ? '' : ' && discret != true'}] | order(date desc) ${limit ? `[0...${limit}]` : ''}{
       titre, "slug": slug.current, date, resume,
       "image": coalesce(image, corps[_type == "image"][0]) ${IMAGE}
     }`,
@@ -149,7 +152,7 @@ export const getArticles = (limit?: number) =>
 export const getArticle = (slug: string) =>
   client.fetch<Article | null>(
     `*[_type == "article" && slug.current == $slug][0]{
-      titre, "slug": slug.current, date, resume, image ${IMAGE}, ${CORPS}, piecesJointes[] ${FILE}
+      titre, "slug": slug.current, date, resume, discret, image ${IMAGE}, ${CORPS}, piecesJointes[] ${FILE}
     }`,
     { slug },
   );

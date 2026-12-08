@@ -120,5 +120,61 @@ export const blockContent = defineType({
         }),
       },
     }),
+    defineArrayMember({
+      type: 'object',
+      name: 'carte',
+      title: 'Carte / menu',
+      icon: () => '🍕',
+      fields: [
+        { name: 'titre', title: 'Titre (facultatif)', type: 'string' },
+        {
+          name: 'plats',
+          title: 'Choix proposés',
+          type: 'array',
+          validation: (rule) => rule.min(1),
+          of: [
+            {
+              type: 'object',
+              name: 'plat',
+              title: 'Choix',
+              fields: [
+                { name: 'nom', title: 'Nom', type: 'string', validation: (rule) => rule.required() },
+                { name: 'description', title: 'Description', type: 'text', rows: 2 },
+                { name: 'prix', title: 'Prix (facultatif)', type: 'string', placeholder: '12 €' },
+                { name: 'vedette', title: 'Mettre en avant', type: 'boolean', initialValue: false },
+                { name: 'badge', title: 'Pastille (si mis en avant)', type: 'string', placeholder: 'Coup de cœur' },
+              ],
+              preview: { select: { title: 'nom', subtitle: 'description' } },
+            },
+          ],
+        },
+      ],
+      preview: {
+        select: { titre: 'titre', plats: 'plats' },
+        prepare: ({ titre, plats }) => ({ title: titre || 'Carte', subtitle: `${plats?.length ?? 0} choix` }),
+      },
+    }),
+    defineArrayMember({
+      type: 'object',
+      name: 'encadre',
+      title: 'Encadré (partenaire, bouton…)',
+      icon: () => '🟩',
+      fields: [
+        { name: 'surTitre', title: 'Petit titre au-dessus', type: 'string', placeholder: 'Notre partenaire' },
+        { name: 'titre', title: 'Titre', type: 'string', validation: (rule) => rule.required() },
+        { name: 'texte', title: 'Texte', type: 'text', rows: 4 },
+        { name: 'image', title: 'Logo ou photo (facultatif)', type: 'image', fields: [{ name: 'alt', title: 'Description', type: 'string' }] },
+        { name: 'lien', title: 'Lien (facultatif)', type: 'url' },
+        { name: 'libelleLien', title: 'Texte du bouton', type: 'string', placeholder: 'En savoir plus' },
+        {
+          name: 'ton',
+          title: 'Couleur',
+          type: 'string',
+          initialValue: 'papier',
+          options: { list: [{ title: 'Papier (clair)', value: 'papier' }, { title: 'Ardoise (foncé)', value: 'ardoise' }], layout: 'radio' },
+        },
+      ],
+      preview: { select: { title: 'titre', subtitle: 'surTitre' } },
+    }),
   ],
 });

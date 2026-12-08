@@ -5,7 +5,7 @@ import Fichier from '../../components/Fichier.astro';
 import { getArticles, getArticle, urlFor, dateLongue } from '../../lib/sanity';
 
 export async function getStaticPaths() {
-  const articles = await getArticles();
+  const articles = await getArticles(undefined, true);
   return articles.map((a) => ({ params: { slug: a.slug } }));
 }
 const { slug } = Astro.params;
@@ -16,7 +16,7 @@ const image = article.image?.asset ? urlFor(article.image).width(1400).url() : u
 const ogImage = article.image?.asset ? urlFor(article.image).width(1200).height(630).fit('crop').url() : undefined;
 const pj = (article.piecesJointes ?? []).filter((f) => f.asset?.url);
 ---
-<Base titre={article.titre} description={article.resume} image={ogImage}>
+<Base titre={article.titre} description={article.resume} image={ogImage} noindex={article.discret}>
   <article class="container article">
     <header class="article__entete">
       <a class="retour" href="/actualites">Toutes les actualités</a>

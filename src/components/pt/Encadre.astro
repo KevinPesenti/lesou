@@ -1,0 +1,52 @@
+---
+/**
+ * Bloc « Encadré » du texte riche : un partenaire, un appel à l'action…
+ * Logo facultatif, texte, et un bouton si un lien est donné. Deux tons : papier ou ardoise.
+ */
+import type { Props as PtProps } from 'astro-portabletext/types';
+import { urlFor } from '../../lib/sanity';
+interface Encadre {
+  _type: 'encadre'; surTitre?: string; titre: string; texte?: string;
+  image?: { asset?: { _id: string }; alt?: string }; lien?: string; libelleLien?: string; ton?: 'papier' | 'ardoise';
+}
+const { node } = Astro.props as PtProps<Encadre>;
+const ardoise = node.ton === 'ardoise';
+const externe = node.lien && /^https?:/.test(node.lien) && !node.lien.includes('lesoudeboege.fr');
+---
+<aside class:list={['encadre', { 'encadre--ardoise': ardoise }]}>
+  {node.image?.asset && (
+    <img class="encadre__image" src={urlFor(node.image).width(240).height(240).fit('crop').url()} alt={node.image.alt ?? ''} width="120" height="120" loading="lazy" decoding="async" />
+  )}
+  <div class="encadre__contenu">
+    {node.surTitre && <p class="encadre__sur">{node.surTitre}</p>}
+    <h2 class="encadre__titre">{node.titre}</h2>
+    {node.texte && node.texte.split(/\n+/).map((p) => <p class="encadre__texte">{p}</p>)}
+    {node.lien && (
+      <a class:list={['bouton', ardoise ? 'bouton--rouge' : '']} href={node.lien} {...(externe ? { target: '_blank', rel: 'noopener' } : {})}>
+        {node.libelleLien || 'En savoir plus'}
+      </a>
+    )}
+  </div>
+</aside>
+
+<style>
+  .encadre {
+    display: grid; gap: 1.1rem; align-items: start;
+    margin: 2.2em 0;
+    padding: 1.3rem 1.4rem;
+    background: var(--papier-2);
+    border-radius: var(--rayon);
+    border-left: 6px solid var(--vert);
+  }
+  @media (min-width: 34em) { .encadre:has(.encadre__image) { grid-template-columns: auto 1fr; } }
+  .encadre__image { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; background: var(--carte); }
+  .encadre__sur { margin: 0; font-family: var(--craie-police); font-weight: 600; font-size: 1.35rem; line-height: 1.1; color: var(--encre-2); }
+  .encadre__titre { margin: 0.1rem 0 0.5rem; font-size: 1.4rem; }
+  .encadre__texte { margin: 0 0 0.6rem; }
+  .encadre .bouton { margin-top: 0.4rem; text-decoration: none; }
+  .encadre--ardoise { background: var(--ardoise); color: var(--craie); border-left: 0; position: relative; overflow: hidden; }
+  .encadre--ardoise::before { content: ''; position: absolute; inset: 0 0 auto; height: 5px; background: var(--arc); }
+  .encadre--ardoise .encadre__titre { color: var(--craie); }
+  .encadre--ardoise .encadre__sur { color: var(--jaune); }
+  .encadre--ardoise .encadre__texte { color: var(--craie-sombre); }
+</style>

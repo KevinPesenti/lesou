@@ -1,0 +1,68 @@
+---
+/**
+ * Bloc « Carte / menu » du texte riche : les choix proposés (pizzas, plats…) en fiches.
+ * Un choix « mis en avant » prend toute la largeur, sur fond ardoise, avec sa pastille à la craie.
+ */
+import type { Props as PtProps } from 'astro-portabletext/types';
+interface Plat { _key: string; nom: string; description?: string; prix?: string; vedette?: boolean; badge?: string }
+interface Carte { _type: 'carte'; titre?: string; plats?: Plat[] }
+const { node } = Astro.props as PtProps<Carte>;
+const plats = node.plats ?? [];
+const couleurs = ['--rouge', '--orange', '--jaune', '--vert', '--bleu'];
+---
+{plats.length > 0 && (
+  <section class="carte" aria-label={node.titre ?? 'La carte'}>
+    {node.titre && <h2 class="carte__titre">{node.titre}</h2>}
+    <ul class="carte__liste">
+      {plats.map((p, i) => (
+        <li class:list={['plat', { 'plat--vedette': p.vedette }]} style={`--pastille: var(${couleurs[i % couleurs.length]})`}>
+          {p.vedette && p.badge && <span class="plat__badge">{p.badge}</span>}
+          <div class="plat__entete">
+            <h3 class="plat__nom">{p.nom}</h3>
+            {p.prix && <span class="plat__prix">{p.prix}</span>}
+          </div>
+          {p.description && <p class="plat__description">{p.description}</p>}
+        </li>
+      ))}
+    </ul>
+  </section>
+)}
+
+<style>
+  .carte { margin: 2.2em 0; }
+  .carte__titre { margin: 0 0 0.8em; font-size: 1.55rem; }
+  .carte__liste { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.8rem; }
+  @media (min-width: 40em) { .carte__liste { grid-template-columns: 1fr 1fr; } }
+  .plat {
+    position: relative;
+    margin: 0;
+    padding: 1rem 1.1rem 1.05rem;
+    background: var(--carte);
+    border: 1px solid var(--ligne);
+    border-top: 5px solid var(--pastille);
+    border-radius: var(--rayon-petit);
+  }
+  .plat::before { content: none; }
+  .plat__entete { display: flex; align-items: baseline; justify-content: space-between; gap: 0.8rem; }
+  .plat__nom { margin: 0; font-size: 1.2rem; }
+  .plat__prix { font-family: var(--titre-police); font-variation-settings: 'wght' 600; color: var(--ardoise); white-space: nowrap; }
+  .plat__description { margin: 0.35rem 0 0; color: var(--encre-2); font-size: 0.97rem; line-height: 1.5; }
+  .plat--vedette {
+    grid-column: 1 / -1;
+    background: var(--ardoise);
+    border-color: var(--ardoise);
+    border-top-color: var(--pastille);
+    color: var(--craie);
+    padding: 1.4rem 1.3rem 1.3rem;
+  }
+  .plat--vedette .plat__nom { color: var(--craie); font-size: 1.45rem; }
+  .plat--vedette .plat__prix { color: var(--jaune); }
+  .plat--vedette .plat__description { color: var(--craie-sombre); font-size: 1.02rem; }
+  .plat__badge {
+    display: inline-block;
+    margin-bottom: 0.3rem;
+    font-family: var(--craie-police); font-weight: 600; font-size: 1.45rem; line-height: 1;
+    color: var(--jaune);
+    transform: rotate(-3deg);
+  }
+</style>

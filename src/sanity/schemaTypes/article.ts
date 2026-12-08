@@ -35,6 +35,13 @@ export const article = defineType({
       type: 'text',
       rows: 3,
     }),
+    defineField({
+      name: 'discret',
+      title: 'Article discret',
+      description: 'Coché : l’article est en ligne, mais seulement pour qui a son lien. Il n’apparaît ni sur l’accueil, ni dans les actualités, ni dans le flux RSS, le plan du site ou les moteurs de recherche. Décocher pour l’annoncer à tout le monde.',
+      type: 'boolean',
+      initialValue: false,
+    }),
     defineField({ name: 'corps', title: 'Texte de l’article', type: 'blockContent' }),
     defineField({
       name: 'piecesJointes',

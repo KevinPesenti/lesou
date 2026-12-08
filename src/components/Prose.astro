@@ -5,9 +5,11 @@ import Fichier from './pt/Fichier.astro';
 import Lien from './pt/Lien.astro';
 import Faq from './pt/Faq.astro';
 import Galerie from './pt/Galerie.astro';
+import Carte from './pt/Carte.astro';
+import Encadre from './pt/Encadre.astro';
 interface Props { value?: unknown[] }
 const { value } = Astro.props;
-const components = { type: { image: Image, fichier: Fichier, faq: Faq, galerie: Galerie }, mark: { link: Lien } };
+const components = { type: { image: Image, fichier: Fichier, faq: Faq, galerie: Galerie, carte: Carte, encadre: Encadre }, mark: { link: Lien } };
 ---
 {value && value.length > 0 && (
   <div class="prose">
