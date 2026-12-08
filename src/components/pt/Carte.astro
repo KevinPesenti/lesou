@@ -4,10 +4,11 @@
  * Un choix « mis en avant » prend toute la largeur, sur fond ardoise, avec sa pastille à la craie.
  */
 import type { Props as PtProps } from 'astro-portabletext/types';
-interface Plat { _key: string; nom: string; description?: string; prix?: string; vedette?: boolean; badge?: string }
+interface Plat { _key: string; nom: string; description?: string; prix?: string; vedette?: boolean; badge?: string; vegetarien?: boolean }
 interface Carte { _type: 'carte'; titre?: string; plats?: Plat[] }
 const { node } = Astro.props as PtProps<Carte>;
 const plats = node.plats ?? [];
+const avecVege = plats.some((p) => p.vegetarien);
 const couleurs = ['--rouge', '--orange', '--jaune', '--vert', '--bleu'];
 ---
 {plats.length > 0 && (
@@ -18,13 +19,17 @@ const couleurs = ['--rouge', '--orange', '--jaune', '--vert', '--bleu'];
         <li class:list={['plat', { 'plat--vedette': p.vedette }]} style={`--pastille: var(${couleurs[i % couleurs.length]})`}>
           {p.vedette && p.badge && <span class="plat__badge">{p.badge}</span>}
           <div class="plat__entete">
-            <h3 class="plat__nom">{p.nom}</h3>
+            <h3 class="plat__nom">
+              {p.nom}
+              {p.vegetarien && <span class="plat__vege" title="Végétarienne"><svg class="feuille" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4C11 4 5 8.5 5 15c0 1.6.4 3 1 4.2C8 13 12 10 16 8.5 12 11 9 14.5 7.3 20.4 8.4 21.4 10 22 12 22c6 0 8.5-6 8-18Z"/></svg><span class="sr-only">(végétarienne)</span></span>}
+            </h3>
             {p.prix && <span class="plat__prix">{p.prix}</span>}
           </div>
           {p.description && <p class="plat__description">{p.description}</p>}
         </li>
       ))}
     </ul>
+    {avecVege && <p class="carte__legende"><span class="plat__vege"><svg class="feuille" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4C11 4 5 8.5 5 15c0 1.6.4 3 1 4.2C8 13 12 10 16 8.5 12 11 9 14.5 7.3 20.4 8.4 21.4 10 22 12 22c6 0 8.5-6 8-18Z"/></svg></span> = végétarienne</p>}
   </section>
 )}
 
@@ -65,4 +70,9 @@ const couleurs = ['--rouge', '--orange', '--jaune', '--vert', '--bleu'];
     color: var(--jaune);
     transform: rotate(-3deg);
   }
+  .plat__vege { display: inline-flex; vertical-align: -0.12em; margin-left: 0.3em; }
+  .feuille { width: 1.05em; height: 1.05em; fill: var(--vert); }
+  .plat--vedette .feuille { fill: #9fd99a; }
+  .carte__legende { margin: 0.6rem 0 0; font-size: 0.92rem; color: var(--encre-2); }
+  .carte__legende .plat__vege { margin: 0 0.15em 0 0; }
 </style>

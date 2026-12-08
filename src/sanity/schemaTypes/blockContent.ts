@@ -141,6 +141,7 @@ export const blockContent = defineType({
                 { name: 'nom', title: 'Nom', type: 'string', validation: (rule) => rule.required() },
                 { name: 'description', title: 'Description', type: 'text', rows: 2 },
                 { name: 'prix', title: 'Prix (facultatif)', type: 'string', placeholder: '12 €' },
+                { name: 'vegetarien', title: 'Végétarien (petite feuille à côté du nom)', type: 'boolean', initialValue: false },
                 { name: 'vedette', title: 'Mettre en avant', type: 'boolean', initialValue: false },
                 { name: 'badge', title: 'Pastille (si mis en avant)', type: 'string', placeholder: 'Coup de cœur' },
               ],
