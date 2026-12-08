@@ -171,7 +171,7 @@ export const blockContent = defineType({
           title: 'Couleur',
           type: 'string',
           initialValue: 'papier',
-          options: { list: [{ title: 'Papier (clair)', value: 'papier' }, { title: 'Ardoise (foncé)', value: 'ardoise' }], layout: 'radio' },
+          options: { list: [{ title: 'Papier (clair)', value: 'papier' }, { title: 'Ardoise (foncé)', value: 'ardoise' }, { title: 'Petit mot écrit à la main', value: 'manuscrit' }], layout: 'radio' },
         },
       ],
       preview: { select: { title: 'titre', subtitle: 'surTitre' } },

@@ -1,21 +1,22 @@
 ---
 /**
  * Bloc « Encadré » du texte riche : un partenaire, un appel à l'action…
- * Logo facultatif, texte, et un bouton si un lien est donné. Deux tons : papier ou ardoise.
+ * Logo facultatif, texte, et un bouton si un lien est donné. Trois tons : papier, ardoise,
+ * ou « manuscrit » (petit mot écrit à la main sur une note punaisée).
  */
 import type { Props as PtProps } from 'astro-portabletext/types';
 import { urlFor } from '../../lib/sanity';
 interface Encadre {
   _type: 'encadre'; surTitre?: string; titre: string; texte?: string;
-  image?: { asset?: { _id: string }; alt?: string }; lien?: string; libelleLien?: string; ton?: 'papier' | 'ardoise';
+  image?: { asset?: { _id: string }; alt?: string }; lien?: string; libelleLien?: string; ton?: 'papier' | 'ardoise' | 'manuscrit';
 }
 const { node } = Astro.props as PtProps<Encadre>;
 const ardoise = node.ton === 'ardoise';
 const externe = node.lien && /^https?:/.test(node.lien) && !node.lien.includes('lesoudeboege.fr');
 ---
-<aside class:list={['encadre', { 'encadre--ardoise': ardoise }]}>
+<aside class:list={['encadre', { 'encadre--ardoise': ardoise, 'encadre--manuscrit': node.ton === 'manuscrit' }]}>
   {node.image?.asset && (
-    <img class="encadre__image" src={urlFor(node.image).width(240).height(240).fit('crop').url()} alt={node.image.alt ?? ''} width="120" height="120" loading="lazy" decoding="async" />
+    <img class="encadre__image" src={urlFor(node.image).width(440).fit('max').url()} alt={node.image.alt ?? ''} width="220" loading="lazy" decoding="async" />
   )}
   <div class="encadre__contenu">
     {node.surTitre && <p class="encadre__sur">{node.surTitre}</p>}
@@ -39,7 +40,8 @@ const externe = node.lien && /^https?:/.test(node.lien) && !node.lien.includes('
     border-left: 6px solid var(--vert);
   }
   @media (min-width: 34em) { .encadre:has(.encadre__image) { grid-template-columns: auto 1fr; } }
-  .encadre__image { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; background: var(--carte); }
+  /* Logo affiché en entier (jamais recadré), sur une carte blanche */
+  .encadre__image { width: 100%; max-width: 220px; height: auto; padding: 0.5rem; border-radius: var(--rayon-petit); background: var(--carte); }
   .encadre__sur { margin: 0; font-family: var(--craie-police); font-weight: 600; font-size: 1.35rem; line-height: 1.1; color: var(--encre-2); }
   .encadre__titre { margin: 0.1rem 0 0.5rem; font-size: 1.4rem; }
   .encadre__texte { margin: 0 0 0.6rem; }
@@ -49,4 +51,22 @@ const externe = node.lien && /^https?:/.test(node.lien) && !node.lien.includes('
   .encadre--ardoise .encadre__titre { color: var(--craie); }
   .encadre--ardoise .encadre__sur { color: var(--jaune); }
   .encadre--ardoise .encadre__texte { color: var(--craie-sombre); }
+  .encadre--manuscrit {
+    position: relative;
+    max-width: 34rem; margin-inline: auto;
+    padding: 1.5rem 1.6rem 1.3rem;
+    background: #fff8d6; border-left: 0; border-radius: 4px;
+    box-shadow: 0 1px 2px rgba(36, 48, 44, 0.08), 0 12px 24px -14px rgba(36, 48, 44, 0.35);
+    transform: rotate(-1.2deg);
+    font-family: var(--craie-police); font-weight: 600; color: var(--encre);
+  }
+  .encadre--manuscrit::before {
+    content: ''; position: absolute; top: -9px; left: 50%; translate: -50% 0;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #f08a6e, var(--rouge) 60%, #b23a2a);
+    box-shadow: 0 2px 3px rgba(0, 0, 0, 0.25);
+  }
+  .encadre--manuscrit .encadre__sur { color: var(--rouge); }
+  .encadre--manuscrit .encadre__titre { font-family: var(--craie-police); font-weight: 600; font-size: 1.9rem; line-height: 1.1; color: var(--ardoise); }
+  .encadre--manuscrit .encadre__texte { font-size: 1.45rem; line-height: 1.3; }
 </style>
