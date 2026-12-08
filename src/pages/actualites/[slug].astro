@@ -40,13 +40,15 @@ const pj = (article.piecesJointes ?? []).filter((f) => f.asset?.url);
 </Base>
 
 <style>
-  .article { margin-top: 2.5rem; display: grid; gap: 2rem; max-width: 52rem; }
+  /* Une seule colonne : image, texte et encadrés alignés sur la même largeur, confortable à lire */
+  .article { margin-top: 2.5rem; display: grid; gap: 2rem; max-width: 46rem; }
+  .article :global(.prose) { max-width: none; }
   .article__entete { display: grid; gap: 0.7rem; }
   .retour { font-size: 0.95rem; justify-self: start; }
   .article__date { color: var(--encre-2); }
-  .article__resume { font-size: 1.15rem; color: var(--encre-2); max-width: var(--mesure); }
+  .article__resume { font-size: 1.15rem; color: var(--encre-2); }
   .article__image { border-radius: var(--rayon); width: 100%; }
-  .pj { display: grid; gap: 1rem; padding: 1.5rem; max-width: var(--mesure); }
+  .pj { display: grid; gap: 1rem; padding: 1.5rem; }
   .pj h2 { font-size: 1.3rem; }
   .pj__liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
 </style>
