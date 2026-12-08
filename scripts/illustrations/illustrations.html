@@ -396,4 +396,84 @@ svg { display: block; width: 1200px; height: 800px; }
   <text class="txt" x="600" y="760" font-size="52" text-anchor="middle">Les dessins des enfants en cadeaux de Noël</text>
 </svg>
 
+<!-- 10. Distribution des colis dessins d'école (Noël) -->
+<svg id="colis" viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="fond10" cx="50%" cy="25%" r="85%"><stop offset="0" stop-color="#365a50"/><stop offset="1" stop-color="#1f3730"/></radialGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#fond10)"/>
+  <!-- guirlande à la craie -->
+  <path class="craie-fine" d="M0 70c120 60 240 60 360 0s240-60 360 0 240 60 360 0 120-30 120-30"/>
+  <g stroke-linecap="round" stroke-width="9" fill="none">
+    <path d="M90 104v20" stroke="#f3c74f"/><path d="M210 118v20" stroke="#e0533f"/><path d="M330 92v20" stroke="#4f9bd9"/>
+    <path d="M450 46v20" stroke="#6db36b"/><path d="M570 34v20" stroke="#f3c74f"/><path d="M690 60v20" stroke="#e0533f"/>
+    <path d="M810 104v20" stroke="#4f9bd9"/><path d="M930 118v20" stroke="#6db36b"/><path d="M1050 92v20" stroke="#f3c74f"/>
+  </g>
+  <!-- flocons et étoiles -->
+  <g class="craie-fine">
+    <path d="M100 270v60M70 285l60 30M70 315l60-30"/>
+    <path d="M1110 250v50M1088 262l44 26M1088 288l44-26"/>
+    <path d="M1100 520v40M1082 530l36 20M1082 550l36-20"/>
+    <path d="M80 540v44M60 551l40 22M60 573l40-22"/>
+    <path d="M1000 330l8 19 21 2-16 14 5 21-18-11-18 11 5-21-16-14 21-2z"/>
+    <path d="M200 420l7 16 18 2-14 12 4 18-15-9-15 9 4-18-14-12 18-2z"/>
+  </g>
+  <!-- titre craie -->
+  <text class="txt" x="600" y="225" font-size="104" text-anchor="middle" transform="rotate(-3 600 225)">Les colis sont arrivés !</text>
+  <path class="craie" d="M320 262c190-22 390-26 570-10" transform="rotate(-3 600 225)"/>
+
+  <!-- sol -->
+  <path class="craie-fine" d="M150 690h900"/>
+
+  <!-- pile de cadeaux -->
+  <g>
+    <!-- grand paquet rouge -->
+    <rect x="300" y="470" width="260" height="220" rx="10" fill="#e0533f"/>
+    <rect x="290" y="440" width="280" height="60" rx="10" fill="#c9443a"/>
+    <rect x="415" y="440" width="30" height="250" fill="#f3c74f"/>
+    <path d="M430 440c-40-60-110-40-80-5s80 5 80 5zM430 440c40-60 110-40 80-5s-80 5-80 5z" fill="none" stroke="#f3c74f" stroke-width="12" stroke-linejoin="round"/>
+    <!-- paquet bleu, posé dessus -->
+    <g transform="translate(345 330) rotate(-6)">
+      <rect x="0" y="30" width="170" height="90" rx="8" fill="#4f9bd9"/>
+      <rect x="-8" y="10" width="186" height="40" rx="8" fill="#3f87c2"/>
+      <rect x="73" y="10" width="24" height="110" fill="#fbf7ef"/>
+      <path d="M85 10c-28-42-80-28-58-3s58 3 58 3zM85 10c28-42 80-28 58-3s-58 3-58 3z" fill="none" stroke="#fbf7ef" stroke-width="9" stroke-linejoin="round"/>
+    </g>
+    <!-- paquet vert à droite -->
+    <rect x="590" y="540" width="180" height="150" rx="10" fill="#6db36b"/>
+    <rect x="582" y="518" width="196" height="44" rx="9" fill="#5a9f58"/>
+    <rect x="668" y="518" width="24" height="172" fill="#e0533f"/>
+    <path d="M680 518c-30-44-84-30-61-3s61 3 61 3zM680 518c30-44 84-30 61-3s-61 3-61 3z" fill="none" stroke="#e0533f" stroke-width="10" stroke-linejoin="round"/>
+    <!-- petit paquet jaune -->
+    <g transform="translate(205 590) rotate(5)">
+      <rect x="0" y="16" width="100" height="84" rx="8" fill="#f3c74f"/>
+      <rect x="-6" y="0" width="112" height="30" rx="7" fill="#e2b22f"/>
+      <rect x="40" y="0" width="20" height="100" fill="#4f9bd9"/>
+    </g>
+    <!-- étiquette avec un cœur -->
+    <g transform="translate(520 600) rotate(12)">
+      <path d="M0 0h80l22 22-22 22H0z" fill="#fbf7ef"/>
+      <circle cx="86" cy="22" r="5" fill="#1f3730"/>
+      <path d="M36 36s-16-11-16-21a8 8 0 0 1 16-2 8 8 0 0 1 16 2c0 10-16 21-16 21z" fill="#e0533f"/>
+    </g>
+  </g>
+
+  <!-- deux verres qui trinquent -->
+  <g transform="translate(860 430)">
+    <g transform="translate(10 0) rotate(10 100 20)">
+      <path d="M20 20h80l-10 120H30z" fill="rgba(251,247,239,.18)" stroke="#fbf7ef" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M28 70h64l-6 70H34z" fill="#f3c74f"/>
+      <path d="M30 230h60M60 140v90" stroke="#fbf7ef" stroke-width="6" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(92 0) rotate(-10 20 20)">
+      <path d="M20 20h80l-10 120H30z" fill="rgba(251,247,239,.18)" stroke="#fbf7ef" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M28 70h64l-6 70H34z" fill="#f08a3e"/>
+      <path d="M30 230h60M60 140v90" stroke="#fbf7ef" stroke-width="6" stroke-linecap="round"/>
+    </g>
+    <!-- tchin ! -->
+    <g class="craie-fine"><path d="M115 -20v-30M90 -15l-18-22M140 -15l18-22"/></g>
+  </g>
+  <text class="txt" x="600" y="760" font-size="52" text-anchor="middle">Vendredi 11 décembre · 16h – 18h · devant l’école</text>
+</svg>
+
 </body></html>
