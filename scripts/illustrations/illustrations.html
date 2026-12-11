@@ -527,4 +527,70 @@ svg { display: block; width: 1200px; height: 800px; }
   <text class="txt" x="600" y="760" font-size="52" text-anchor="middle">Vendredi 15 janvier · avec Les Gourmands</text>
 </svg>
 
+<!-- 12. Classe de découverte en Ardèche : canoë sous le pont d’Arc -->
+<svg id="ardeche" viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="fond12" cx="50%" cy="25%" r="85%"><stop offset="0" stop-color="#365a50"/><stop offset="1" stop-color="#1f3730"/></radialGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#fond12)"/>
+  <!-- soleil et boussole à la craie -->
+  <g class="craie-fine"><circle cx="1080" cy="120" r="34"/><path d="M1080 62v-20M1080 178v20M1022 120h-20M1138 120h20M1039 79l-14-14M1121 161l14 14M1039 161l-14 14M1121 79l14-14"/></g>
+  <g class="craie-fine" transform="translate(95 110)"><circle r="40"/><path d="M0-54v108M-54 0h108"/><path d="M0-34l10 34-10 34-10-34z"/></g>
+  <!-- titre -->
+  <text class="txt" x="600" y="135" font-size="112" text-anchor="middle" transform="rotate(-3 600 135)">Cap sur l’Ardèche !</text>
+  <path class="craie" d="M380 168c150-18 300-20 450-8" transform="rotate(-3 600 135)"/>
+  <!-- collines lointaines à la craie -->
+  <path class="craie-fine" d="M360 470c60-50 120-60 170-30 50-40 120-40 170 0 50-30 110-20 150 20"/>
+  <!-- rivière au loin, vue sous l'arche -->
+  <path d="M470 545c60-30 200-30 260 0v40H470z" fill="#4f9bd9"/>
+  <!-- le pont d'Arc -->
+  <path fill-rule="evenodd" fill="#e9b872" stroke="#1f3730" stroke-width="5" d="M330 600C330 420 380 300 470 280c60-14 110 10 150 0 60-16 130-10 175 40 50 55 70 160 75 280H735C730 480 690 410 600 405 510 410 470 480 465 600z"/>
+  <path d="M470 300c40 10 90 0 130-10M640 300c40 0 90 10 120 40M370 420c10-30 30-60 60-90M820 380c15 40 22 80 25 130" fill="none" stroke="#c08552" stroke-width="10" stroke-linecap="round"/>
+  <path class="craie-fine" d="M480 600c0-100 45-170 120-175 80 5 125 75 125 175"/>
+  <!-- arbres sur l'arche -->
+  <g fill="#6db36b" stroke="#1f3730" stroke-width="4">
+    <circle cx="500" cy="276" r="26"/><circle cx="540" cy="266" r="22"/><circle cx="700" cy="282" r="28"/><circle cx="745" cy="298" r="22"/>
+  </g>
+  <!-- falaise gauche -->
+  <path d="M0 250c60-10 110 10 150 0s90-20 130 10c20 120 0 280 40 550H0z" fill="#c08552" stroke="#1f3730" stroke-width="5"/>
+  <path d="M30 330h90M60 420h130M20 520h110M90 610h150" fill="none" stroke="#a0683f" stroke-width="8" stroke-linecap="round"/>
+  <g fill="#6db36b" stroke="#1f3730" stroke-width="4"><circle cx="40" cy="240" r="30"/><circle cx="100" cy="232" r="26"/><circle cx="200" cy="240" r="30"/><circle cx="262" cy="252" r="22"/></g>
+  <!-- main préhistorique (grotte Chauvet) -->
+  <g fill="#e0533f" opacity=".9" transform="translate(150 440) rotate(-12)">
+    <ellipse cx="0" cy="18" rx="30" ry="34"/>
+    <rect x="-30" y="-50" width="13" height="52" rx="6.5"/><rect x="-14" y="-62" width="13" height="62" rx="6.5"/>
+    <rect x="2" y="-58" width="13" height="58" rx="6.5"/><rect x="17" y="-44" width="12" height="46" rx="6"/>
+    <rect x="22" y="8" width="13" height="44" rx="6.5" transform="rotate(-55 28 20)"/>
+  </g>
+  <!-- falaise droite -->
+  <path d="M1200 230c-60-10-120 10-160 0s-80-10-110 20c-30 130 0 300-50 550h320z" fill="#c08552" stroke="#1f3730" stroke-width="5"/>
+  <path d="M1170 320h-90M1150 420h-150M1180 520h-130M1110 620h-170" fill="none" stroke="#a0683f" stroke-width="8" stroke-linecap="round"/>
+  <g fill="#6db36b" stroke="#1f3730" stroke-width="4"><circle cx="960" cy="236" r="28"/><circle cx="1030" cy="226" r="30"/><circle cx="1110" cy="222" r="26"/><circle cx="1170" cy="230" r="30"/></g>
+  <!-- rivière -->
+  <path d="M330 600h540c60 60 120 130 170 200H160c60-70 120-140 170-200z" fill="#4f9bd9"/>
+  <path class="craie-fine" d="M380 640c30 8 60 8 90 0M720 650c30 8 60 8 90 0M300 720c40 10 80 10 120 0M820 730c40 10 80 10 120 0"/>
+  <!-- canoë et deux enfants -->
+  <g transform="translate(600 712) scale(.9)">
+    <path d="M-220 0c120 40 320 40 440 0-30 50-120 70-220 70s-190-20-220-70z" fill="#e0533f" stroke="#1f3730" stroke-width="6"/>
+    <path d="M-200 12c110 30 290 30 400 0" fill="none" stroke="#f08a3e" stroke-width="8" stroke-linecap="round"/>
+    <!-- enfant 1 -->
+    <rect x="-118" y="-58" width="56" height="62" rx="14" fill="#f3c74f" stroke="#1f3730" stroke-width="5"/>
+    <circle cx="-90" cy="-86" r="27" fill="#fbf7ef" stroke="#1f3730" stroke-width="4"/>
+    <path d="M-118-92c4-26 50-30 56 0-18-8-38-8-56 0z" fill="#a0683f"/>
+    <g fill="none" stroke="#1f3730" stroke-width="3" stroke-linecap="round"><path d="M-99-86a3 3 0 1 0 1 0M-81-86a3 3 0 1 0 1 0M-100-74c6 6 14 6 20 0"/></g>
+    <!-- enfant 2 -->
+    <rect x="58" y="-58" width="56" height="62" rx="14" fill="#f3c74f" stroke="#1f3730" stroke-width="5"/>
+    <circle cx="86" cy="-86" r="27" fill="#fbf7ef" stroke="#1f3730" stroke-width="4"/>
+    <path d="M60-96c8-24 46-24 52 0 10 4 12 18 6 28-4-14-12-24-30-26-12 0-22 6-28-2z" fill="#24302c"/>
+    <g fill="none" stroke="#1f3730" stroke-width="3" stroke-linecap="round"><path d="M77-86a3 3 0 1 0 1 0M95-86a3 3 0 1 0 1 0M76-74c6 6 14 6 20 0"/></g>
+    <!-- pagaies -->
+    <g stroke="#1f3730" stroke-width="5" stroke-linecap="round">
+      <path d="M-160-120l130 150" stroke="#a0683f" stroke-width="9"/>
+      <path d="M150-120l-50 160" stroke="#a0683f" stroke-width="9"/>
+    </g>
+    <ellipse cx="-22" cy="40" rx="14" ry="30" fill="#c08552" stroke="#1f3730" stroke-width="4" transform="rotate(-40 -22 40)"/>
+    <ellipse cx="96" cy="52" rx="14" ry="30" fill="#c08552" stroke="#1f3730" stroke-width="4" transform="rotate(17 96 52)"/>
+  </g>
+</svg>
+
 </body></html>
