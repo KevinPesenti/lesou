@@ -6,6 +6,10 @@
 import Base from '../layouts/Base.astro';
 import PlanVideGrenier from '../components/vide-grenier/PlanVideGrenier.astro';
 import { client } from '../lib/sanity';
+import { reservationsActives } from '../lib/vide-grenier';
+
+// Hors ligne : la page affiche « page introuvable »
+if (!reservationsActives()) return Astro.rewrite('/404');
 
 const tarifs = await client.fetch<{ ext?: number; int?: number } | null>(
   `*[_id == "videGrenier"][0]{ "ext": tarifExterieur, "int": tarifInterieur }`,

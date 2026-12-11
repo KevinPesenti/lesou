@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Faq from '../components/pt/Faq.astro';
 import PlanVideGrenier from '../components/vide-grenier/PlanVideGrenier.astro';
+import { reservationsActives } from '../lib/vide-grenier';
 import { getVideGrenier, heure } from '../lib/sanity';
 
 const vg = await getVideGrenier();
@@ -38,8 +39,9 @@ const widget = vg.helloasso && /^https:\/\/www\.helloasso\.com\/associations\/[^
   ? `${vg.helloasso.replace(/\/$/, '')}/widget`
   : null;
 const couleurs = ['rouge', 'orange', 'jaune', 'vert', 'bleu'];
-// Plan des emplacements : affiché si la case est cochée dans le Studio, et toujours en développement local
-const afficherPlan = vg.afficherPlan || import.meta.env.DEV;
+// Plan des emplacements : affiché si les réservations sont en ligne (src/lib/vide-grenier.ts) et la case
+// cochée dans le Studio ; toujours affiché en développement local
+const afficherPlan = reservationsActives() && (vg.afficherPlan || import.meta.env.DEV);
 const textePlan = vg.textePlan ?? 'En vert les mètres libres dehors, en bleu ceux du hall. Repérez ceux qui vous plaisent (par exemple « C3, mètres 4 à 6 ») et indiquez-les lors de votre inscription : nous vous les réservons dans l’ordre d’arrivée des inscriptions.';
 const description = [
   `Vide-grenier du Sou des écoles de Boëge${jour ? `, ${jour.toLowerCase()}` : ''}${horaires ? `, ${horaires}` : ''}.`,
