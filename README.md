@@ -60,6 +60,20 @@ puis le contenu de la page « contact » de Pages.
 Pour inviter une nouvelle personne : https://www.sanity.io/manage/project/4lcj5kde/members
 (rôle « Editor »).
 
+### Emplacements du vide-grenier
+
+La page **`/gestion-vide-grenier`** (protégée par un mot de passe) affiche le plan des mètres de
+l’école. On y clique sur des mètres libres pour créer une réservation (chèque, espèces…), on
+ouvre une réservation en cliquant sur un mètre réservé ou une ligne de la liste, on bloque des
+mètres (passage, buvette) et on exporte la liste des exposants en CSV. En orange : réservé mais
+pas encore payé.
+
+Règle : au moins 2 mètres qui se suivent dans une même rangée. La page propose de passer outre
+si besoin.
+
+Dans le Studio, **Vide-grenier → Inscription → Afficher le plan des emplacements** montre le
+plan sur la page publique, avec les mètres libres en temps réel (sans aucun nom).
+
 ## Pour la personne qui s’occupe du code
 
 ```bash
@@ -113,8 +127,26 @@ Réglages faits dans Cloudflare, à refaire si le site change d’hébergeur :
 Le build automatique intégré à Cloudflare (« Workers Builds ») n’est pas utilisé :
 c’est l’Action GitHub qui déploie.
 
+### Réservations du vide-grenier (Worker + D1)
+
+Le Worker `worker/index.js` répond aux adresses `/api/vide-grenier/*` ; tout le reste est le site
+statique. Les réservations sont dans la base Cloudflare D1 `lesou-vide-grenier` (gratuite) :
+
+- schéma : `migrations/`, à appliquer avec
+  `npx wrangler d1 migrations apply lesou-vide-grenier --remote` ;
+- mot de passe de la page de gestion : `npx wrangler secret put GESTION_MOT_DE_PASSE`
+  (le changer déconnecte toutes les sessions) ;
+- plan : `src/data/plan-vide-grenier.json`, généré depuis le fichier Excel de l’école par
+  `python3 -I scripts/vide-grenier/plan-depuis-excel.py "reservations places.xlsx"`.
+  Les identifiants des mètres (`C3-12`) servent de clé dans la base : si le plan change alors que
+  des réservations existent, vérifier qu’elles tombent toujours au bon endroit.
+- tester en local : `npm run build`, `npx wrangler d1 migrations apply lesou-vide-grenier --local`,
+  puis `npx wrangler dev --var GESTION_MOT_DE_PASSE:test`.
+- sauvegarde : `npx wrangler d1 export lesou-vide-grenier --remote --output sauvegarde.sql`
+  (D1 garde aussi 30 jours d’historique, restaurable avec `wrangler d1 time-travel`).
+
 ### Passation
 
-Changer l’email du propriétaire sur Sanity (Members), Cloudflare, GitHub (ou
+Changer l’email du propriétaire sur Sanity (Members), Cloudflare (dont la base D1 du vide-grenier), GitHub (ou
 transférer le dépôt) et OVH pour le domaine. Si le dépôt change de compte GitHub,
 recréer le jeton du webhook Sanity et les deux secrets de l’Action.

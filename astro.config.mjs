@@ -9,7 +9,7 @@ const SITE = process.env.PUBLIC_SITE_URL || 'https://lesoudeboege.fr';
 // Pages « discrètes » à garder hors du plan du site : le vide-grenier tant que
 // la case « Rendre la page visible de tous » n'est pas cochée dans le Studio,
 // et les articles marqués « Article discret ».
-const pagesDiscretes = ['/admin'];
+const pagesDiscretes = ['/admin', '/gestion-vide-grenier'];
 try {
   const requete = encodeURIComponent('*[_id == "videGrenier"][0].dansMenu');
   const reponse = await fetch(`https://4lcj5kde.api.sanity.io/v2026-10-01/data/query/production?query=${requete}`);
@@ -43,4 +43,9 @@ export default defineConfig({
     react(),
     sitemap({ filter: (page) => !pagesDiscretes.some((p) => new URL(page).pathname.startsWith(p)) }),
   ],
+  // En développement, les adresses /api/* (réservations du vide-grenier) sont confiées au Worker
+  // lancé à côté par « npm run dev:api » (wrangler, port 8787).
+  vite: {
+    server: { proxy: { '/api': 'http://localhost:8787' } },
+  },
 });

@@ -82,6 +82,22 @@ export const videGrenier = defineType({
       group: 'inscription',
     }),
     defineField({
+      name: 'afficherPlan',
+      title: 'Afficher le plan des emplacements',
+      description: 'Montre sur la page le plan des mètres, avec ceux encore libres en temps réel. Les réservations se gèrent sur /gestion-vide-grenier.',
+      type: 'boolean',
+      initialValue: false,
+      group: 'inscription',
+    }),
+    defineField({
+      name: 'textePlan',
+      title: 'Texte sous le titre du plan',
+      type: 'text',
+      rows: 3,
+      initialValue: 'En vert les mètres libres dehors, en bleu ceux du hall. Repérez ceux qui vous plaisent (par exemple « C3, mètres 4 à 6 ») et indiquez-les lors de votre inscription : nous vous les réservons dans l’ordre d’arrivée des inscriptions.',
+      group: 'inscription',
+    }),
+    defineField({
       name: 'dateLimite',
       title: 'Date limite d’inscription',
       description: 'Laisser vide tant qu’elle n’est pas fixée : la page affiche « bientôt dévoilée ».',

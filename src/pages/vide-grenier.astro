@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Faq from '../components/pt/Faq.astro';
+import PlanVideGrenier from '../components/vide-grenier/PlanVideGrenier.astro';
 import { getVideGrenier, heure } from '../lib/sanity';
 
 const vg = await getVideGrenier();
@@ -37,6 +38,9 @@ const widget = vg.helloasso && /^https:\/\/www\.helloasso\.com\/associations\/[^
   ? `${vg.helloasso.replace(/\/$/, '')}/widget`
   : null;
 const couleurs = ['rouge', 'orange', 'jaune', 'vert', 'bleu'];
+// Plan des emplacements : affiché si la case est cochée dans le Studio, et toujours en développement local
+const afficherPlan = vg.afficherPlan || import.meta.env.DEV;
+const textePlan = vg.textePlan ?? 'En vert les mètres libres dehors, en bleu ceux du hall. Repérez ceux qui vous plaisent (par exemple « C3, mètres 4 à 6 ») et indiquez-les lors de votre inscription : nous vous les réservons dans l’ordre d’arrivée des inscriptions.';
 const description = [
   `Vide-grenier du Sou des écoles de Boëge${jour ? `, ${jour.toLowerCase()}` : ''}${horaires ? `, ${horaires}` : ''}.`,
   `Emplacements à ${euros(ext)} le mètre en extérieur, ${euros(int)} en intérieur. Inscription en ligne ou par courrier.`,
@@ -75,7 +79,9 @@ const description = [
         <h2 id="vendre-titre">Vous voulez vendre</h2>
         <p>
           Le vide-grenier est ouvert aux particuliers{vg.exposantsMax ? <>, dans la limite de <strong>{vg.exposantsMax} exposants</strong></> : null}.
-          Vous réservez des mètres d’étalage, on vous attribue votre place le matin même.
+          {afficherPlan
+            ? <>Vous réservez des mètres d’étalage, et vous pouvez <a href="#plan">choisir votre emplacement sur le plan</a>.</>
+            : 'Vous réservez des mètres d’étalage, on vous attribue votre place le matin même.'}
         </p>
         <p>Les places partent dans l’ordre des inscriptions, surtout à l’intérieur : ne tardez pas.</p>
         {!inscriptionsCloses && <p><a class="fleche" href="#inscription">Comment s’inscrire</a></p>}
@@ -98,6 +104,23 @@ const description = [
       </div>
       {vg.noteInterieur && <p class="tarifs__note">{vg.noteInterieur}</p>}
     </section>
+
+    {afficherPlan && (
+      <section class="plan-section" id="plan" aria-labelledby="plan-titre">
+        <h2 id="plan-titre" class="section-titre">Les emplacements</h2>
+        <p class="plan-section__texte">{textePlan}</p>
+        <div class="plan-section__cadre panneau">
+          <p class="plan-section__compteur" aria-live="polite"><span data-libres>…</span></p>
+          <PlanVideGrenier id="plan-public" />
+          <ul class="legende">
+            <li><span class="legende__case" style="background: var(--vert)"></span>Libre, dehors ({euros(ext)} le mètre)</li>
+            <li><span class="legende__case" style="background: var(--bleu)"></span>Libre, dans le hall ({euros(int)} le mètre)</li>
+            <li><span class="legende__case" style="background: #d9d1c1"></span>Réservé</li>
+            <li><span class="legende__case" style="background: #8f8a80"></span>Non disponible</li>
+          </ul>
+        </div>
+      </section>
+    )}
 
     <section class="inscription panneau" id="inscription" aria-labelledby="inscription-titre">
       <h2 id="inscription-titre">S’inscrire comme exposant</h2>
@@ -215,6 +238,32 @@ const description = [
 </Base>
 
 <script>
+  // Plan des emplacements : couleurs à jour, rafraîchies toutes les 30 secondes
+  const plan = document.getElementById('plan-public');
+  if (plan) {
+    const compteur = document.querySelector('[data-libres]');
+    const rafraichir = async () => {
+      if (document.hidden) return;
+      try {
+        const r = await fetch('/api/vide-grenier/places', { cache: 'no-store' });
+        if (!r.ok) throw new Error();
+        const { occupes, libres } = await r.json();
+        plan.querySelectorAll<SVGGElement>('[data-m]').forEach((g) => {
+          const etat = occupes[g.dataset.m!];
+          if (etat) g.dataset.etat = etat; else delete g.dataset.etat;
+        });
+        if (compteur) compteur.textContent = libres > 0
+          ? `${libres} mètre${libres > 1 ? 's' : ''} encore libre${libres > 1 ? 's' : ''}`
+          : 'Tous les emplacements sont réservés';
+      } catch {
+        if (compteur) compteur.textContent = 'Disponibilités momentanément indisponibles';
+      }
+    };
+    rafraichir();
+    setInterval(rafraichir, 30000);
+    document.addEventListener('visibilitychange', rafraichir);
+  }
+
   // Le widget HelloAsso envoie sa hauteur : on ajuste l'iframe pour éviter une barre de défilement interne.
   window.addEventListener('message', (e) => {
     const cadre = document.getElementById('haWidget') as HTMLIFrameElement | null;
@@ -296,6 +345,18 @@ const description = [
   .bientot { font-family: var(--craie-police); font-weight: 600; font-size: 1.45rem; line-height: 1.15; color: var(--ardoise); }
   .adresse { font-style: normal; white-space: pre-line; padding-left: 0.9rem; border-left: 3px solid var(--ligne); }
   .inscription__close { font-size: 1.1rem; }
+
+  .plan-section { scroll-margin-top: 1rem; }
+  .plan-section__texte { color: var(--encre-2); max-width: var(--mesure); margin-bottom: 1rem; }
+  .plan-section__cadre { padding: clamp(0.8rem, 3vw, 1.6rem); display: grid; gap: 1rem; }
+  .plan-section__compteur {
+    justify-self: center; font-family: var(--craie-police); font-weight: 600; font-size: 1.6rem;
+    color: var(--ardoise); transform: rotate(-1.5deg);
+  }
+  .plan-section__cadre :global(.plan) { max-width: 52rem; margin-inline: auto; }
+  .legende { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1.4rem; font-size: 0.95rem; color: var(--encre-2); }
+  .legende li { display: flex; align-items: center; gap: 0.45rem; }
+  .legende__case { width: 1rem; height: 1rem; border-radius: 3px; border: 1px solid rgba(0, 0, 0, 0.18); }
 
   .reserver { scroll-margin-top: 1rem; }
   .reserver__cadre { overflow: hidden; padding: 0.5rem; }

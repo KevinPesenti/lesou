@@ -97,6 +97,8 @@ export interface VideGrenier {
   tarifExterieur?: number;
   tarifInterieur?: number;
   noteInterieur?: string;
+  afficherPlan?: boolean;
+  textePlan?: string;
   dateLimite?: string;
   helloasso?: string;
   bulletin?: SanityFile;

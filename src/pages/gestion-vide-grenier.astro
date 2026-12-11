@@ -1,0 +1,484 @@
+---
+/**
+ * Gestion des emplacements du vide-grenier (accès par mot de passe).
+ * La page est statique ; les données viennent de /api/vide-grenier/gestion/* (worker/index.js).
+ */
+import Base from '../layouts/Base.astro';
+import PlanVideGrenier from '../components/vide-grenier/PlanVideGrenier.astro';
+import { client } from '../lib/sanity';
+
+const tarifs = await client.fetch<{ ext?: number; int?: number } | null>(
+  `*[_id == "videGrenier"][0]{ "ext": tarifExterieur, "int": tarifInterieur }`,
+);
+const ext = tarifs?.ext ?? 5;
+const int = tarifs?.int ?? 7;
+---
+<Base titre="Gestion du vide-grenier" noindex>
+  <div class="container gestion" data-ext={ext} data-int={int}>
+    <h1>Emplacements du vide-grenier</h1>
+
+    <form class="connexion panneau" id="connexion" hidden>
+      <label for="mdp">Mot de passe de gestion</label>
+      <input id="mdp" type="password" autocomplete="current-password" required />
+      <button class="bouton" type="submit">Entrer</button>
+      <p class="message" data-message></p>
+    </form>
+
+    <div id="app" hidden>
+      <div class="barre">
+        <p class="stats" data-stats></p>
+        <div class="barre__actions">
+          <a class="bouton bouton--clair" href="/api/vide-grenier/gestion/export.csv">Exporter la liste (CSV)</a>
+          <button class="bouton bouton--clair" type="button" data-deconnexion>Se déconnecter</button>
+        </div>
+      </div>
+
+      <div class="espace">
+        <div class="panneau carte">
+          <PlanVideGrenier id="plan-gestion" numeros />
+          <ul class="legende">
+            <li><span style="background: var(--vert)"></span>Libre dehors ({ext} €/m)</li>
+            <li><span style="background: var(--bleu)"></span>Libre hall ({int} €/m)</li>
+            <li><span style="background: #d9d1c1"></span>Réservé</li>
+            <li><span style="background: var(--orange)"></span>Réservé, non payé</li>
+            <li><span style="background: #8f8a80"></span>Bloqué</li>
+            <li><span style="background: var(--jaune)"></span>Sélection</li>
+          </ul>
+        </div>
+
+        <aside class="panneau volet" aria-live="polite">
+          <div data-volet="vide">
+            <h2>Mode d’emploi</h2>
+            <ul>
+              <li>Cliquez sur des mètres libres pour les sélectionner, puis créez une réservation ou bloquez-les.</li>
+              <li>Cliquez sur un mètre réservé pour ouvrir la réservation.</li>
+              <li>Cliquez sur un mètre bloqué pour le sélectionner et le débloquer.</li>
+            </ul>
+          </div>
+
+          <div data-volet="selection" hidden>
+            <h2>Sélection</h2>
+            <p data-sel-texte></p>
+            <div class="actions">
+              <button class="bouton" type="button" data-action="nouvelle">Nouvelle réservation</button>
+              <button class="bouton bouton--clair" type="button" data-action="bloquer">Bloquer</button>
+              <button class="bouton bouton--clair" type="button" data-action="debloquer">Débloquer</button>
+              <button class="bouton bouton--clair" type="button" data-action="vider">Tout désélectionner</button>
+            </div>
+          </div>
+
+          <form data-volet="fiche" hidden>
+            <h2 data-fiche-titre>Nouvelle réservation</h2>
+            <p class="fiche__metres"><strong data-fiche-metres></strong></p>
+            <p class="aide" data-aide-metres hidden>Cliquez sur le plan pour ajouter ou retirer des mètres, puis enregistrez.</p>
+            <div class="champs">
+              <label>Nom <input name="nom" required /></label>
+              <label>Prénom <input name="prenom" /></label>
+              <label>Email <input name="email" type="email" /></label>
+              <label>Téléphone <input name="telephone" type="tel" /></label>
+              <label class="large">Adresse <input name="adresse" /></label>
+              <label>Montant (€)
+                <span class="montant"><input name="montant" inputmode="decimal" /><button type="button" class="lien" data-action="recalculer">recalculer</button></span>
+              </label>
+              <label>Paiement
+                <select name="mode_paiement">
+                  <option value="cheque">Chèque</option>
+                  <option value="helloasso">HelloAsso</option>
+                  <option value="especes">Espèces</option>
+                  <option value="virement">Virement</option>
+                  <option value="gratuit">Gratuit</option>
+                </select>
+              </label>
+              <label class="case"><input type="checkbox" name="paye" /> Paiement reçu</label>
+              <label class="large">Note <textarea name="note" rows="2"></textarea></label>
+            </div>
+            <p class="message" data-message></p>
+            <div class="actions">
+              <button class="bouton" type="submit">Enregistrer</button>
+              <button class="bouton bouton--clair" type="button" data-action="metres">Changer les mètres</button>
+              <button class="bouton bouton--clair" type="button" data-action="annuler">Fermer</button>
+              <button class="bouton bouton--rouge" type="button" data-action="supprimer">Supprimer</button>
+            </div>
+          </form>
+        </aside>
+      </div>
+
+      <section class="liste">
+        <div class="liste__haut">
+          <h2>Exposants</h2>
+          <input type="search" placeholder="Rechercher un nom, une rangée…" data-recherche />
+        </div>
+        <div class="tableau panneau">
+          <table>
+            <thead><tr><th>Nom</th><th>Emplacement</th><th>m</th><th>Montant</th><th>Paiement</th></tr></thead>
+            <tbody data-liste></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+</Base>
+
+<script>
+  type Reservation = {
+    id: number; nom: string; prenom: string; email: string; telephone: string; adresse: string;
+    montant_centimes: number; mode_paiement: string; paye: number; note: string; metres: string[]; emplacement: string;
+  };
+  type Etat = { reservations: Reservation[]; bloques: Record<string, string> };
+
+  const API = '/api/vide-grenier/gestion';
+  const racine = document.querySelector<HTMLElement>('.gestion')!;
+  const TARIF = { ext: Number(racine.dataset.ext), int: Number(racine.dataset.int) };
+  const MODES: Record<string, string> = { cheque: 'Chèque', helloasso: 'HelloAsso', especes: 'Espèces', virement: 'Virement', gratuit: 'Gratuit' };
+
+  const $ = <T extends Element = HTMLElement>(s: string, el: ParentNode = document) => el.querySelector<T>(s)!;
+  const connexion = $<HTMLFormElement>('#connexion');
+  const app = $('#app');
+  const plan = $('#plan-gestion');
+  const fiche = $<HTMLFormElement>('[data-volet="fiche"]');
+  const cases = new Map<string, SVGGElement>();
+  plan.querySelectorAll<SVGGElement>('[data-m]').forEach((g) => cases.set(g.dataset.m!, g));
+
+  let etat: Etat = { reservations: [], bloques: {} };
+  let proprietaire = new Map<string, Reservation>(); // mètre -> réservation
+  let selection = new Set<string>();
+  let ouverte: Reservation | null = null; // réservation affichée dans la fiche
+  let modeMetres = false; // on modifie les mètres de la réservation ouverte
+  let surbrillance = new Set<string>();
+
+  const euros = (c: number) => (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+  const prix = (metres: Iterable<string>) => [...metres].reduce((t, m) => t + (cases.get(m)?.dataset.int ? TARIF.int : TARIF.ext), 0);
+
+  /** « C3 : 4 à 6 » */
+  function decrire(metres: Iterable<string>) {
+    const par = new Map<string, number[]>();
+    for (const m of metres) {
+      const g = cases.get(m);
+      if (!g) continue;
+      const r = g.dataset.rangee!;
+      if (!par.has(r)) par.set(r, []);
+      par.get(r)!.push(Number(g.dataset.index) + 1);
+    }
+    return [...par].map(([r, n]) => {
+      n.sort((a, b) => a - b);
+      const suite = n.every((v, i) => i === 0 || v === n[i - 1] + 1);
+      return `${r} : ${n.length === 1 ? n[0] : suite ? `${n[0]} à ${n.at(-1)}` : n.join(', ')}`;
+    }).join(' ; ') || 'aucun mètre';
+  }
+
+  async function api(chemin: string, options: RequestInit = {}) {
+    const r = await fetch(API + chemin, {
+      ...options,
+      headers: { 'content-type': 'application/json', ...(options.headers ?? {}) },
+      credentials: 'same-origin',
+    });
+    const data = await r.json().catch(() => ({}));
+    if (r.status === 401 && chemin !== '/connexion') { afficherConnexion(); throw Object.assign(new Error('Connexion requise.'), { data }); }
+    if (!r.ok) throw Object.assign(new Error(data.erreur ?? `Erreur ${r.status}`), { status: r.status, data });
+    return data;
+  }
+
+  /* ---------- Affichage ---------- */
+  function afficherConnexion() {
+    app.hidden = true;
+    connexion.hidden = false;
+    $<HTMLInputElement>('#mdp').focus();
+  }
+
+  function appliquer(nouvel: Etat) {
+    etat = nouvel;
+    proprietaire = new Map();
+    for (const r of etat.reservations) for (const m of r.metres) proprietaire.set(m, r);
+    if (ouverte) ouverte = etat.reservations.find((r) => r.id === ouverte!.id) ?? null;
+    // On retire de la sélection ce qui a été pris entre-temps
+    for (const m of [...selection]) {
+      const p = proprietaire.get(m);
+      if ((p && !(modeMetres && ouverte && p.id === ouverte.id))) selection.delete(m);
+    }
+    dessiner();
+    lister();
+  }
+
+  function dessiner() {
+    for (const [m, g] of cases) {
+      const p = proprietaire.get(m);
+      if (p) g.dataset.etat = p.paye || p.mode_paiement === 'gratuit' ? 'reserve' : 'attente';
+      else if (m in etat.bloques) g.dataset.etat = 'bloque';
+      else delete g.dataset.etat;
+      g.toggleAttribute('data-sel', selection.has(m));
+      g.toggleAttribute('data-survol', surbrillance.has(m));
+      const titre = g.querySelector('title')!;
+      titre.textContent = titre.textContent!.split(' — ')[0] + (p ? ` — ${p.nom} ${p.prenom}` : m in etat.bloques ? ` — bloqué : ${etat.bloques[m]}` : '');
+    }
+    const total = cases.size;
+    const reserves = proprietaire.size;
+    const bloques = Object.keys(etat.bloques).length;
+    const attendu = etat.reservations.reduce((t, r) => t + r.montant_centimes, 0);
+    const recu = etat.reservations.filter((r) => r.paye).reduce((t, r) => t + r.montant_centimes, 0);
+    $('[data-stats]').innerHTML =
+      `<strong>${etat.reservations.length}</strong> exposants · <strong>${reserves}</strong> m réservés · ` +
+      `<strong>${total - reserves - bloques}</strong> m libres · ${bloques} m bloqués<br>` +
+      `${euros(recu)} reçus sur ${euros(attendu)}`;
+    volet();
+  }
+
+  function volet() {
+    const vue = ouverte || fiche.dataset.nouvelle ? 'fiche' : selection.size ? 'selection' : 'vide';
+    document.querySelectorAll<HTMLElement>('[data-volet]').forEach((v) => (v.hidden = v.dataset.volet !== vue));
+    if (vue === 'selection') {
+      const sel = [...selection];
+      const bloquesSel = sel.filter((m) => m in etat.bloques);
+      $('[data-sel-texte]').textContent = bloquesSel.length
+        ? `${decrire(sel)} — ${sel.length} m bloqué${sel.length > 1 ? 's' : ''} (${[...new Set(bloquesSel.map((m) => etat.bloques[m]))].join(', ')})`
+        : `${decrire(sel)} — ${sel.length} m — ${prix(sel)} €`;
+      $('[data-action="nouvelle"]').hidden = bloquesSel.length > 0;
+      $('[data-action="bloquer"]').hidden = bloquesSel.length > 0;
+      $('[data-action="debloquer"]').hidden = bloquesSel.length !== sel.length;
+    }
+    if (vue === 'fiche') {
+      const metres = modeMetres || !ouverte ? [...selection] : ouverte.metres;
+      $('[data-fiche-metres]').textContent = `${decrire(metres)} (${metres.length} m)`;
+      $('[data-aide-metres]').hidden = !modeMetres && !!ouverte;
+      $('[data-action="metres"]').hidden = !ouverte || modeMetres;
+      $('[data-action="supprimer"]').hidden = !ouverte;
+    }
+  }
+
+  function lister() {
+    const q = $<HTMLInputElement>('[data-recherche]').value.trim().toLowerCase();
+    const lignes = etat.reservations.filter((r) => !q || `${r.nom} ${r.prenom} ${r.email} ${r.emplacement} ${decrire(r.metres)}`.toLowerCase().includes(q));
+    $('[data-liste]').innerHTML = lignes.length ? '' : '<tr><td colspan="5" class="vide">Aucune réservation.</td></tr>';
+    for (const r of lignes) {
+      const tr = document.createElement('tr');
+      tr.tabIndex = 0;
+      tr.dataset.id = String(r.id);
+      const cellules = [
+        `${r.nom} ${r.prenom}`, decrire(r.metres), String(r.metres.length), euros(r.montant_centimes),
+        `${MODES[r.mode_paiement] ?? r.mode_paiement} · ${r.paye ? 'reçu' : 'à recevoir'}`,
+      ];
+      for (const c of cellules) { const td = document.createElement('td'); td.textContent = c; tr.append(td); }
+      if (!r.paye && r.mode_paiement !== 'gratuit') tr.classList.add('impaye');
+      tr.addEventListener('click', () => ouvrir(r));
+      tr.addEventListener('keydown', (e) => e.key === 'Enter' && ouvrir(r));
+      tr.addEventListener('mouseenter', () => { surbrillance = new Set(r.metres); dessiner(); });
+      tr.addEventListener('mouseleave', () => { surbrillance = new Set(); dessiner(); });
+      $('[data-liste]').append(tr);
+    }
+  }
+
+  /* ---------- Fiche ---------- */
+  function remplir(r: Partial<Reservation> | null) {
+    fiche.reset();
+    const el = fiche.elements as any;
+    for (const c of ['nom', 'prenom', 'email', 'telephone', 'adresse', 'note', 'mode_paiement']) el[c].value = (r as any)?.[c] ?? (c === 'mode_paiement' ? 'cheque' : '');
+    el.paye.checked = !!r?.paye;
+    el.montant.value = r?.montant_centimes !== undefined ? String(r.montant_centimes / 100).replace('.', ',') : String(prix(selection));
+    message(fiche, '');
+  }
+
+  function ouvrir(r: Reservation) {
+    ouverte = r;
+    modeMetres = false;
+    delete fiche.dataset.nouvelle;
+    selection = new Set();
+    surbrillance = new Set(r.metres);
+    $('[data-fiche-titre]').textContent = `${r.nom} ${r.prenom}`.trim();
+    remplir(r);
+    dessiner();
+    fiche.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  function fermer() {
+    ouverte = null;
+    modeMetres = false;
+    delete fiche.dataset.nouvelle;
+    selection = new Set();
+    surbrillance = new Set();
+    dessiner();
+  }
+
+  function message(el: Element, texte: string, erreur = true) {
+    const p = $('[data-message]', el);
+    p.textContent = texte;
+    p.classList.toggle('message--ok', !erreur);
+  }
+
+  function marquerPris(pris: string[] = []) {
+    surbrillance = new Set(pris);
+    dessiner();
+  }
+
+  /** Envoie la fiche ; propose de forcer si la règle des mètres n'est pas respectée. */
+  async function enregistrer(forcer = false) {
+    const el = fiche.elements as any;
+    const corps: Record<string, unknown> = {
+      nom: el.nom.value, prenom: el.prenom.value, email: el.email.value, telephone: el.telephone.value,
+      adresse: el.adresse.value, note: el.note.value, mode_paiement: el.mode_paiement.value,
+      paye: el.paye.checked, montant: el.montant.value || '0', forcer,
+    };
+    if (!ouverte || modeMetres) corps.metres = [...selection];
+    try {
+      const data = ouverte
+        ? await api(`/reservations/${ouverte.id}`, { method: 'PUT', body: JSON.stringify(corps) })
+        : await api('/reservations', { method: 'POST', body: JSON.stringify(corps) });
+      const id = ouverte?.id ?? data.id;
+      appliquer(data);
+      const r = etat.reservations.find((x) => x.id === id);
+      if (r) { ouvrir(r); message(fiche, 'Enregistré.', false); } else fermer();
+    } catch (e: any) {
+      if (e.status === 409) { marquerPris(e.data?.pris); message(fiche, `${e.message} (${decrire(e.data?.pris ?? [])})`); actualiser(); return; }
+      if (e.status === 400 && /au moins|même rangée|se suivre/.test(e.message) && !forcer) {
+        if (confirm(`${e.message}\n\nEnregistrer quand même ?`)) return enregistrer(true);
+      }
+      message(fiche, e.message);
+    }
+  }
+
+  /* ---------- Événements ---------- */
+  plan.addEventListener('click', (e) => {
+    const g = (e.target as Element).closest<SVGGElement>('[data-m]');
+    if (!g) return;
+    const m = g.dataset.m!;
+    const p = proprietaire.get(m);
+    const enEdition = modeMetres || fiche.dataset.nouvelle !== undefined;
+    if (p && !(modeMetres && ouverte && p.id === ouverte.id)) {
+      if (!enEdition) ouvrir(p);
+      return;
+    }
+    if (ouverte && !modeMetres) fermer();
+    if (enEdition && m in etat.bloques) return;
+    if (selection.has(m)) selection.delete(m);
+    else {
+      // On ne mélange pas mètres libres et bloqués dans une même sélection
+      const bloque = m in etat.bloques;
+      for (const s of [...selection]) if ((s in etat.bloques) !== bloque) selection.delete(s);
+      selection.add(m);
+    }
+    if (enEdition) (fiche.elements as any).montant.value = String(prix(selection));
+    dessiner();
+  });
+
+  document.addEventListener('click', async (e) => {
+    const action = (e.target as Element).closest<HTMLElement>('[data-action]')?.dataset.action;
+    if (!action) return;
+    const sel = [...selection];
+    try {
+      if (action === 'vider') { selection = new Set(); dessiner(); }
+      if (action === 'nouvelle') {
+        fiche.dataset.nouvelle = '1';
+        ouverte = null;
+        $('[data-fiche-titre]').textContent = 'Nouvelle réservation';
+        remplir(null);
+        dessiner();
+        (fiche.elements as any).nom.focus();
+      }
+      if (action === 'bloquer') {
+        const motif = prompt('Motif (passage, buvette, course…) :', 'passage');
+        if (motif === null) return;
+        appliquer(await api('/blocages', { method: 'POST', body: JSON.stringify({ metres: sel, motif }) }));
+        selection = new Set(); dessiner();
+      }
+      if (action === 'debloquer') {
+        appliquer(await api('/blocages', { method: 'DELETE', body: JSON.stringify({ metres: sel }) }));
+        selection = new Set(); dessiner();
+      }
+      if (action === 'annuler') fermer();
+      if (action === 'recalculer') (fiche.elements as any).montant.value = String(prix(modeMetres || !ouverte ? selection : ouverte.metres));
+      if (action === 'metres' && ouverte) {
+        modeMetres = true;
+        selection = new Set(ouverte.metres);
+        surbrillance = new Set();
+        dessiner();
+      }
+      if (action === 'supprimer' && ouverte) {
+        if (!confirm(`Supprimer la réservation de ${ouverte.nom} ${ouverte.prenom} ? Ses mètres redeviennent libres.`)) return;
+        const data = await api(`/reservations/${ouverte.id}`, { method: 'DELETE', body: '{}' });
+        fermer();
+        appliquer(data);
+      }
+    } catch (err: any) {
+      if (err.status === 409) { marquerPris(err.data?.pris); alert(`${err.message} (${decrire(err.data?.pris ?? [])})`); actualiser(); }
+      else alert(err.message);
+    }
+  });
+
+  fiche.addEventListener('submit', (e) => { e.preventDefault(); enregistrer(); });
+  $('[data-recherche]').addEventListener('input', lister);
+  $('[data-deconnexion]').addEventListener('click', async () => { await api('/deconnexion', { method: 'POST', body: '{}' }).catch(() => {}); afficherConnexion(); });
+
+  connexion.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    message(connexion, '');
+    try {
+      await api('/connexion', { method: 'POST', body: JSON.stringify({ motDePasse: $<HTMLInputElement>('#mdp').value }) });
+      $<HTMLInputElement>('#mdp').value = '';
+      await demarrer();
+    } catch (err: any) {
+      message(connexion, err.message);
+    }
+  });
+
+  async function actualiser() {
+    try { appliquer(await api('/etat')); } catch { /* connexion affichée si besoin */ }
+  }
+  async function demarrer() {
+    appliquer(await api('/etat'));
+    connexion.hidden = true;
+    app.hidden = false;
+  }
+  // Les réservations faites ailleurs (autre onglet, plus tard en ligne) apparaissent au retour sur la page
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !app.hidden) actualiser(); });
+  demarrer().catch(() => {});
+</script>
+
+<style>
+  .gestion { padding-block: 2rem 3rem; display: grid; gap: 1.5rem; }
+  /* « hidden » doit toujours l'emporter sur les display: grid/flex de la page */
+  .gestion :global([hidden]) { display: none !important; }
+  .connexion { max-width: 24rem; padding: 1.5rem; display: grid; gap: 0.7rem; }
+  input, select, textarea {
+    font: inherit; padding: 0.45rem 0.6rem; border: 1px solid var(--ligne); border-radius: var(--rayon-petit);
+    background: var(--carte); width: 100%;
+  }
+  .message { color: var(--rouge); min-height: 1.2em; }
+  .message--ok { color: var(--vert); }
+  #app:not([hidden]) { display: grid; gap: 1.5rem; }
+
+  .barre { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; }
+  .barre__actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+  .stats { line-height: 1.6; }
+
+  .espace { display: grid; gap: 1.5rem; align-items: start; }
+  @media (min-width: 64em) { .espace { grid-template-columns: minmax(0, 1fr) 24rem; } }
+  .carte { padding: 1rem; display: grid; gap: 0.8rem; }
+  .carte :global(.plan__m) { cursor: pointer; }
+  .legende { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.9rem; color: var(--encre-2); }
+  .legende li { display: flex; align-items: center; gap: 0.35rem; }
+  .legende span { width: 0.9rem; height: 0.9rem; border-radius: 3px; border: 1px solid rgba(0, 0, 0, 0.2); }
+
+  .volet { padding: 1.2rem; position: sticky; top: 1rem; }
+  .volet h2 { font-size: 1.25rem; margin-bottom: 0.6rem; }
+  .volet ul { padding-left: 1.1rem; display: grid; gap: 0.4rem; color: var(--encre-2); }
+  [data-volet]:not([hidden]) { display: grid; gap: 0.8rem; }
+  .champs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+  .champs label { display: grid; gap: 0.2rem; font-size: 0.92rem; }
+  .champs .large { grid-column: 1 / -1; }
+  .champs .case { display: flex; align-items: center; gap: 0.5rem; align-self: end; }
+  .champs .case input { width: auto; }
+  .montant { display: flex; gap: 0.4rem; align-items: center; }
+  .lien { background: none; border: 0; padding: 0; color: var(--lien); text-decoration: underline; cursor: pointer; font-size: 0.85rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .actions [hidden] { display: none; }
+  .aide { color: var(--encre-2); font-size: 0.92rem; }
+
+  .liste__haut { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 0.8rem; }
+  .liste__haut input { max-width: 20rem; }
+  .tableau { overflow-x: auto; padding: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 0.55rem 0.8rem; border-bottom: 1px solid var(--ligne); }
+  th { font-family: var(--titre-police); font-variation-settings: 'wght' 560; background: var(--papier); }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover, tbody tr:focus-visible { background: var(--papier); outline: none; }
+  tr.impaye td:last-child { color: var(--orange); font-weight: 600; }
+  .vide { color: var(--encre-2); text-align: center; }
+</style>

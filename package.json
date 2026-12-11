@@ -7,6 +7,7 @@
   },
   "scripts": {
     "dev": "astro dev",
+    "dev:api": "wrangler d1 migrations apply lesou-vide-grenier --local && wrangler dev --port 8787",
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",

@@ -26,3 +26,7 @@ pnpm-debug.log*
 # jetons et secrets locaux
 .env.*
 !.env.example
+
+# état local de wrangler (base D1 de test, cache) et secrets de développement
+.wrangler/
+.dev.vars

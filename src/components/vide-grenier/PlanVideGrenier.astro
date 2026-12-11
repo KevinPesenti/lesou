@@ -1,0 +1,84 @@
+---
+/**
+ * Plan des emplacements du vide-grenier, dessiné depuis src/data/plan-vide-grenier.json
+ * (généré par scripts/vide-grenier/plan-depuis-excel.py).
+ * Chaque mètre est un <rect data-m="C3-12">, que les scripts de la page colorent
+ * selon son état (libre, réservé, bloqué, sélectionné).
+ */
+import plan from '../../data/plan-vide-grenier.json';
+
+interface Props {
+  /** Affiche le numéro de chaque mètre (page de gestion). */
+  numeros?: boolean;
+  id?: string;
+}
+const { numeros = false, id } = Astro.props;
+
+const interieur = new Set(plan.zones.filter((z) => z.interieur).map((z) => z.code));
+const nomZone = Object.fromEntries(plan.zones.map((z) => [z.code, z.nom]));
+
+// Noms des zones, placés à la main sur le dessin
+const etiquettes = [
+  { texte: 'Cour avant', x: 33.5, y: 3.4 },
+  { texte: 'Hall (intérieur)', x: 19.5, y: 17, rot: -90 },
+  { texte: 'Cour', x: 23.5, y: 29.6 },
+  { texte: 'de l’école', x: 23.5, y: 31 },
+  { texte: 'Allée du portail', x: 23.6, y: 43, rot: -90 },
+];
+---
+<svg
+  class:list={['plan', { 'plan--numeros': numeros }]}
+  id={id}
+  viewBox="-2 -1.6 50.5 52.4"
+  role="group"
+  aria-label="Plan des emplacements du vide-grenier"
+>
+  <g class="plan__murs">
+    {plan.murs.map(([x1, y1, x2, y2]) => <line x1={x1} y1={y1} x2={x2} y2={y2} />)}
+  </g>
+  <g class="plan__zones">
+    {etiquettes.map((e) => (
+      <text x={e.x} y={e.y} transform={e.rot ? `rotate(${e.rot} ${e.x} ${e.y})` : undefined}>{e.texte}</text>
+    ))}
+  </g>
+  {plan.rangees.map((r) => {
+    const premier = r.metres[0];
+    const vertical = r.metres.length > 1 && r.metres[1].x === premier.x;
+    return (
+      <g class="plan__rangee" data-rangee={r.id}>
+        <text
+          class="plan__nom-rangee"
+          x={vertical ? premier.x + 0.5 : premier.x - 0.25}
+          y={vertical ? premier.y - 0.3 : premier.y + 0.68}
+          text-anchor={vertical ? 'middle' : 'end'}
+        >{r.id}</text>
+        {r.metres.map((m, i) => (
+          <g class="plan__m" data-m={m.id} data-rangee={r.id} data-index={i} data-int={interieur.has(r.zone) ? '1' : undefined}>
+            <rect x={m.x + 0.07} y={m.y + 0.07} width="0.86" height="0.86" rx="0.12">
+              <title>{`${nomZone[r.zone]} · rangée ${r.id} · mètre ${i + 1}`}</title>
+            </rect>
+            {numeros && <text x={m.x + 0.5} y={m.y + 0.66}>{i + 1}</text>}
+          </g>
+        ))}
+      </g>
+    );
+  })}
+</svg>
+
+<style>
+  .plan { display: block; width: 100%; height: auto; font-family: var(--titre-police); user-select: none; }
+  .plan__murs line { stroke: var(--ardoise); stroke-width: 0.16; stroke-linecap: round; }
+  .plan__zones text {
+    font-family: var(--craie-police); font-weight: 600; font-size: 1.15px; fill: var(--encre-2);
+    text-anchor: middle;
+  }
+  .plan__nom-rangee { font-size: 0.55px; fill: var(--encre-2); font-variation-settings: 'wght' 600; }
+  .plan__m rect { fill: var(--vert); stroke: rgba(0, 0, 0, 0.18); stroke-width: 0.04; transition: fill 0.15s; }
+  .plan__m[data-int] rect { fill: var(--bleu); }
+  .plan__m[data-etat='reserve'] rect { fill: #d9d1c1; }
+  .plan__m[data-etat='bloque'] rect { fill: #8f8a80; }
+  .plan__m[data-etat='attente'] rect { fill: var(--orange); }
+  .plan__m[data-sel] rect { fill: var(--jaune); stroke: var(--ardoise-sombre); stroke-width: 0.12; }
+  .plan__m[data-survol] rect { stroke: var(--ardoise-sombre); stroke-width: 0.12; }
+  .plan__m text { font-size: 0.42px; text-anchor: middle; fill: rgba(0, 0, 0, 0.55); pointer-events: none; }
+</style>
