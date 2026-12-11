@@ -72,6 +72,8 @@ npm run build               # génère dist/
 - `src/sanity/schemaTypes/` : les types de contenu (ce que voient les éditrices).
 - `src/lib/sanity.ts` : les requêtes GROQ et les helpers de dates.
 - `src/pages/`, `src/components/`, `src/styles/global.css` : le site lui-même.
+- `scripts/brouillon-article.mjs` : crée un article en brouillon dans Sanity depuis un
+  fichier texte (format décrit en tête du script) ; on relit et publie dans `/admin`.
 - `scripts/import-wordpress.mjs` : import depuis l’ancien WordPress (idempotent,
   `--dry-run` pour simuler).
 
