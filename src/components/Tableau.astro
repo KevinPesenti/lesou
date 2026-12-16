@@ -9,8 +9,9 @@ import type { Evenement, Parametres } from '../lib/sanity';
 import { jourNumero, moisCourt, quandEvenement } from '../lib/sanity';
 interface Props { evenement: Evenement | null; params: Parametres | null }
 const { evenement, params } = Astro.props;
-const lienEvenement = evenement?.lien ?? (evenement?.article ? `/actualites/${evenement.article.slug}` : '/agenda');
-const texteBouton = evenement?.lien ? 'Je m’inscris' : evenement?.article ? 'Tous les détails' : 'Voir l’agenda';
+// L'article du site d'abord (il reprend le lien d'inscription), sinon le lien externe, sinon l'agenda
+const lienEvenement = evenement?.article ? `/actualites/${evenement.article.slug}` : (evenement?.lien ?? '/agenda');
+const texteBouton = evenement?.article ? 'Tous les détails' : evenement?.lien ? 'Je m’inscris' : 'Voir l’agenda';
 const accroche = params?.accroche ?? 'Des fêtes, des sorties et des projets pour les enfants de l’école de Boëge';
 const description = params?.description ?? 'Le Sou des écoles est l’association des parents d’élèves de l’école publique de Boëge.';
 ---

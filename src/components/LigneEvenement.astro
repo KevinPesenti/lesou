@@ -3,7 +3,8 @@ import type { Evenement } from '../lib/sanity';
 import { jourNumero, moisCourt, quandEvenement } from '../lib/sanity';
 interface Props { evenement: Evenement; passe?: boolean; index?: number }
 const { evenement: ev, passe = false, index = 0 } = Astro.props;
-const href = ev.lien ?? (ev.article ? `/actualites/${ev.article.slug}` : null);
+// L'article du site d'abord (il reprend le lien d'inscription), sinon le lien externe
+const href = ev.article ? `/actualites/${ev.article.slug}` : (ev.lien ?? null);
 const couleurs = ['rouge', 'orange', 'jaune', 'vert', 'bleu'];
 const teinte = couleurs[index % couleurs.length];
 ---
